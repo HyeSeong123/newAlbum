@@ -39,8 +39,10 @@ test('saves sleepy and exhausted dialogue as distinct training situations', asyn
     await expect(page.locator('#queue')).toContainText(label);
   }
   await page.getByLabel('친밀도 단계').selectOption({ label: '1단계 · 아직 낯선 사이' });
-  await expect(page.locator('#quiet-hint')).toBeVisible();
-  await expect(page.getByRole('button', { name: '기대 대사 추가' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: '기대 대사 추가' })).toBeEnabled();
+  await page.getByLabel('기대 대사', { exact: true }).fill('?');
+  await page.getByRole('button', { name: '기대 대사 추가' }).click();
+  await expect(page.locator('#queue').getByText('?', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: '대사 비교하기' }).click();
   await expect(page.locator('#before')).toContainText('말없이');
   await scene.selectOption({ label: '추울 때' });

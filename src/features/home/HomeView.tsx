@@ -9,7 +9,7 @@ import { characterDefinitions, characterName, dialogueLines, nextDialogue, type 
 import { useGomiBehavior } from "../characters/useGomiBehavior";
 import { gomiCanSpeak } from "../characters/gomiBehavior";
 import { useCompanionBehavior } from "../characters/useCompanionBehavior";
-import { COMPANION_ACTIONS, companionActionLabel, companionDisturbsSleep, performCompanionActivity, readCompanionMemory, saveCompanionMemory, type CompanionAction } from "../characters/companionActivities";
+import { COMPANION_ACTIONS, GOMI_PLAY_CHOICES, companionActionLabel, companionDisturbsSleep, isGomiPlayAction, performCompanionActivity, readCompanionMemory, saveCompanionMemory, type CompanionAction, type SpecialActivity } from "../characters/companionActivities";
 import { HomeActivityDialog, type VisibleActivityScene } from "./HomeActivityScene";
 import "../characters/characters.css";
 import "./home.css";
@@ -154,7 +154,7 @@ export function HomeView({ today, itemCount, albumCount, diaryCount, onShowLibra
       return;
     }
     const owned = updated?.id === context.owned.id ? { ...context.owned, affection:updated.affection } : context.owned;
-    if (context.definition.type === "gomi" && !gomiCanSpeak(owned.affection)) {
+    if (context.definition.type === "gomi" && !gomiCanSpeak(owned.affection) && !isGomiPlayAction(context.aiAction)) {
       ai.cancel();
       setSpokenLine(undefined);
       setAiFailure("");
@@ -228,10 +228,23 @@ export function HomeView({ today, itemCount, albumCount, diaryCount, onShowLibra
     setAiStatus("watching");
   }
 
-  function chooseActivity(action: CompanionAction, input?: { janggiSquare: number } | { poured: true }) {
+  function chooseActivity(action: CompanionAction, input?: { janggiSquare: number } | { poured: true } | { playChoice: SpecialActivity }) {
     if (!definition || !mainCharacter || (isGomi && !gomi.ready)) return;
-    const scene = definition.specialActivities?.[action]?.scene;
-    const title = companionActionLabel(definition, action);
+    const sleeping = isGomi && gomi.sleeping;
+    const previous = readCompanionMemory(mainCharacter.id);
+    if (isGomi && action === "play" && !input && !sleeping && previous.energy >= 2) {
+      ++reactionRequest.current;
+      ai.cancel();
+      retryContext.current = undefined;
+      setSpokenLine(undefined);
+      setAiStatus("idle");
+      setActivityScene({ title:"함께 놀기", choosingGomiPlay:true, pending:true });
+      return;
+    }
+    const playChoice = isGomi && action === "play" && !sleeping && previous.energy >= 2
+      && input && "playChoice" in input ? input.playChoice : undefined;
+    const scene = playChoice?.scene ?? definition.specialActivities?.[action]?.scene;
+    const title = playChoice?.label ?? companionActionLabel(definition, action);
     if ((scene?.id === "janggi" || scene?.id === "pour-makgeolli") && !input) {
       ++reactionRequest.current;
       ai.cancel();
@@ -241,9 +254,7 @@ export function HomeView({ today, itemCount, albumCount, diaryCount, onShowLibra
       setActivityScene({ title, scene, pending:true });
       return;
     }
-    const sleeping = isGomi && gomi.sleeping;
-    const previous=readCompanionMemory(mainCharacter.id);
-    const result = performCompanionActivity(definition, previous, action, mainCharacter.affection, today, { sleeping });
+    const result = performCompanionActivity(definition, previous, action, mainCharacter.affection, today, { sleeping, playChoice });
     if (result.memory === previous) {
       setActivityScene({ title });
       showActivityReply(result.line);
@@ -265,7 +276,7 @@ export function HomeView({ today, itemCount, albumCount, diaryCount, onShowLibra
         gomi:Boolean(isGomi), affection:mainCharacter.affection, action, sleeping, disturbed, basis:result.line,
       }));
       setSpokenLine(undefined);
-      setAiStatus(isGomi && !gomiCanSpeak(mainCharacter.affection) ? "idle" : "generating");
+      setAiStatus(isGomi && !gomiCanSpeak(mainCharacter.affection) && !isGomiPlayAction(result.aiAction) ? "idle" : "generating");
       void reactWithStoredRelationship({ definition, owned: mainCharacter, memory: {...result.memory,energy:previous.energy}, action, aiAction:result.aiAction, fallback, sleeping }, disturbed ? "sleep" : undefined);
     }
     if (isGomi) gomi.activity(action,previous.energy);
@@ -326,6 +337,15 @@ export function HomeView({ today, itemCount, albumCount, diaryCount, onShowLibra
       onPour={() => chooseActivity("treat", { poured:true })}
       onNextChapter={() => chooseActivity("walk")}
       chapterPending={aiStatus === "generating" || aiStatus === "failed"}>
+      {activityScene.choosingGomiPlay && <div className="homeGomiPlayChoices" role="group" aria-label="고미와 할 놀이">
+        {GOMI_PLAY_CHOICES.map(playChoice => <button key={playChoice.label} type="button" className="homeActivity"
+          onClick={() => chooseActivity("play", { playChoice })}>
+          <span aria-hidden="true">{playChoice.scene?.prop}</span><span>{playChoice.label}</span>
+        </button>)}
+        <button type="button" className="homeActivity" onClick={() => chooseActivity("play", { playChoice:{ label:"함께 놀기" } })}>
+          <Gamepad2 size={19} aria-hidden="true" /><span>자유 놀이</span>
+        </button>
+      </div>}
       {activityScene.watching && <div className="homeActivityPreview" aria-hidden="true">{mascot}</div>}
       {!activityScene.pending && <div className="homeActivityReply">{response}</div>}
     </HomeActivityDialog>}

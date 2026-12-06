@@ -802,6 +802,7 @@ for (const [before, after, tier] of [[0,1,0],[19,20,1],[29,30,2],[58,59,2],[59,6
       await page.getByRole('button',{name:'함께하기',exact:true}).click();
       for(const label of ['함께 산책','간식 주기','쓰다듬기','함께 놀기','함께 쉬기']){
         await page.getByRole('button',{name:label,exact:true}).click();
+        if(label==='함께 놀기') await page.getByRole('button',{name:'자유 놀이',exact:true}).click();
         await expect(page.locator('#homeMessage')).toHaveAttribute('data-source','nonverbal');
         await expect(page.locator('#homeMessage')).toHaveAttribute('data-state','quiet');
         await page.getByRole('button',{name:'함께하기 닫기',exact:true}).click();

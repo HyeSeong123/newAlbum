@@ -20,7 +20,7 @@ import webbrowser
 
 from personality import TRAITS, import_profile, suggested_traits, validate_profile
 from studio_notebook import Notebook
-from examples import is_quiet_gomi, normalize_example, parse_examples
+from examples import normalize_example, parse_examples
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -67,12 +67,16 @@ ACTION_LABELS.update({
     'first-love-farewell': '첫사랑 이야기 · 작별', 'straighten-hat': '갓 매만지기 (이전 행동)',
     'training': '훈련하기',
 })
+TRAINING_GAMES = json.loads((HERE / 'play-activities.json').read_text(encoding='utf-8'))
+TRAINING_GAMES['gomi'] = json.loads((ROOT / 'src/features/characters/data/gomiPlayActivities.json').read_text(encoding='utf-8'))
 ACTIVITY_HINTS = {}
 SPECIAL_ACTIONS = {}
+PLAY_ACTIONS = {}
 for definition in DEFINITIONS:
     character = definition['id']
     hints = ACTIVITY_HINTS[character] = {}
     actions = SPECIAL_ACTIONS[character] = set()
+    games = PLAY_ACTIONS[character] = [] if character == 'apple' else ['play']
     for base, activity in definition.get('specialActivities', {}).items():
         scene = activity.get('scene')
         if not scene:
@@ -80,11 +84,17 @@ for definition in DEFINITIONS:
         key = scene['id']
         label = activity['label']
         ACTION_LABELS.setdefault(key, label)
+        if base == 'play':
+            games.append(key)
         if key != 'first-love':  # The story button dispatches one of three chapter actions.
             actions.add(key)
         hints[base] = f'이 친구의 앱 버튼은 ‘{label}’예요. 지금 고른 기본 행동은 PC에서 시험할 수 있어요.'
         if not scene.get('ai'):
             hints[key] = '앱에서 이 행동은 미리 작성된 대사를 사용해요. 학습 결과는 PC에서 시험할 수 있어요.'
+    for key, game in TRAINING_GAMES.get(character, {}).items():
+        games.append(key)
+        ACTION_LABELS[key] = game['label']
+        hints[key] = game['description'] + ('' if character == 'gomi' else ' 이 놀이의 대사를 PC에서 학습할 수 있어요.')
 
 
 def available_actions(target, filename):
@@ -96,6 +106,7 @@ def available_actions(target, filename):
             actions[character].add(action)
     for character in actions:
         actions[character].update(SPECIAL_ACTIONS[character])
+        actions[character].update(PLAY_ACTIONS[character])
     return {character: sorted(ids, key=lambda name: (name != 'touch', name)) for character, ids in actions.items()}
 
 
@@ -139,8 +150,6 @@ class TrainingJobs:
         if not isinstance(rows, list) or len(rows) > 5000:
             raise ValueError('추가 학습 예시는 최대 5,000건까지 넣을 수 있습니다.')
         rows = [normalize_example(row, CHARACTERS[target]) for row in rows]
-        if any(is_quiet_gomi(row) for row in rows):
-            raise ValueError('평소 고미는 친밀도 60 미만에서 말없이 반응합니다. 해당 예시의 친밀도나 몸 상태를 확인해 주세요.')
 
         with self.lock:
             if self.thread and self.thread.is_alive():
@@ -316,6 +325,7 @@ class StudioHandler(BaseHTTPRequestHandler):
         elif path == '/api/state':
             self.respond({'job': self.server.jobs.snapshot(), 'token': self.server.token,
                           'characters': CHARACTERS, 'labels': ACTION_LABELS, 'actions': self.server.actions,
+                          'playActions': PLAY_ACTIONS,
                           'numpy': self.server.numpy_ready})
         elif path in ('/api/result/shared', '/api/result/dorongi'):
             try:
@@ -347,8 +357,6 @@ class StudioHandler(BaseHTTPRequestHandler):
                 if not isinstance(rows, list) or len(rows) > 5000:
                     raise ValueError('기대 대사는 최대 5,000개까지 저장할 수 있어요.')
                 rows = [normalize_example(row, CHARACTERS[target]) for row in rows]
-                if any(is_quiet_gomi(row) for row in rows):
-                    raise ValueError('평소 고미는 친밀도 4단계부터 말해요.')
                 value = self.server.notebook.save_draft(target, rows, payload.get('revision'))
             elif self.path == '/api/profile-import':
                 value = import_profile(payload.get('filename'), payload.get('content'), payload.get('current'))

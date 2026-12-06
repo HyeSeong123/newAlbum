@@ -25,6 +25,7 @@ test('real bundled model produces short new lines for five actions without exter
   await page.getByRole('button',{name:'함께하기',exact:true}).click();const bubble=page.locator('#homeMessage');
   for(const name of ['함께 산책','간식 주기','쓰다듬기','함께 놀기','함께 쉬기']){
     await page.getByRole('group',{name:'친구와 함께하기'}).getByRole('button',{name,exact:true}).click();
+    if(name==='함께 놀기') await page.getByRole('button',{name:'자유 놀이',exact:true}).click();
     await expect(bubble).toHaveAttribute('data-source','on-device');await expect(bubble).toBeVisible();
     const line=await bubble.innerText();expect(Array.from(line).length).toBeGreaterThan(1);expect(Array.from(line).length).toBeLessThanOrEqual(100);
     expect(line).not.toMatch(/<think>|<\|im_|AI가 대사|다시 터치/);
@@ -33,6 +34,31 @@ test('real bundled model produces short new lines for five actions without exter
   }
   expect((await requestedInputs(page)).map((input:any)=>input.action)).toEqual(['walk','treat','pet','play','rest']);
   await expect(page.locator('.homeCharacterMeta')).toContainText('친밀도 95');expect(external).toEqual([]);
+});
+
+test('Gomi chooses a trained play activity at 320px and uses its own dialogue scene', async ({page})=>{
+  await page.setViewportSize({width:320,height:720});
+  await installOwnAi(page,{affection:25});
+  await page.goto('/');
+  await page.getByRole('button',{name:'함께하기',exact:true}).click();
+  const opener=page.getByRole('button',{name:'함께 놀기',exact:true});
+  await opener.click();
+  const dialog=page.getByRole('dialog',{name:'함께 놀기',exact:true});
+  for(const name of ['간식 든 손 찾기','터그 놀이','숨바꼭질','자유 놀이']){
+    const button=dialog.getByRole('button',{name,exact:true});
+    await expect(button).toBeVisible();
+    const box=await button.boundingBox();
+    expect(box?.height).toBeGreaterThanOrEqual(44);
+    expect((box?.x??0)+(box?.width??0)).toBeLessThanOrEqual(320);
+  }
+  expect(await requestedInputs(page)).toEqual([]);
+  await dialog.getByRole('button',{name:'간식 든 손 찾기',exact:true}).click();
+  const game=page.getByRole('dialog',{name:'간식 든 손 찾기',exact:true});
+  await expect(game.locator('#homeMessage')).toHaveAttribute('data-source','on-device');
+  await expect(game.getByRole('region',{name:'함께하기 장면'})).toHaveAttribute('data-activity','play-which-hand');
+  expect(await requestedInputs(page)).toMatchObject([{action:'play-which-hand',affection:25,energy:3,mood:'curious'}]);
+  await closeActivity(page);
+  await expect(opener).toBeFocused();
 });
 
 test('Dorongi moves a janggi piece, follows three story chapters and speaks from the bundled model', async ({page}) => {

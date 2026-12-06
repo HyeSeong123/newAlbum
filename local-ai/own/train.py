@@ -17,13 +17,14 @@ import time
 os.environ['OPENBLAS_NUM_THREADS']='4'
 os.environ['OMP_NUM_THREADS']='4'
 import numpy as np
-from examples import MOODS, is_quiet_gomi, parse_examples
+from examples import MOODS, STUDIO_DRAFT_AUTHORSHIP, is_quiet_gomi, parse_examples
 from neural import OwnWordNet
 from personality import example_weight, validate_profile
 
 ROOT = Path(__file__).resolve().parents[2]
 HERE = Path(__file__).resolve().parent
 TOKEN = re.compile(r"[^\s.!?…]+|[.!?…]")
+STUDIO_TOKEN = re.compile(r"[^\s.!?…]+|[.!?…]+")
 ACTIONS = ['touch', 'walk', 'treat', 'pet', 'play', 'rest']
 GOMI_TIERS = [('distant',10),('reserved',25),('familiar',45),('close',75),('bonded',95)]
 
@@ -68,7 +69,9 @@ def features(row, five_levels=False):
             'scenario:'+row['action']+'/'+state+'/'+condition+'/'+energy(row)]
 
 
-def words(row):
+def words(row, studio=False):
+    if studio:
+        return STUDIO_TOKEN.findall(row['reply'].strip())
     text=re.sub(r'([.!?])\1+',r'\1',row['reply'].strip())
     return TOKEN.findall(text)
 
@@ -114,7 +117,8 @@ def additional_rows(paths, characters):
         if not path.exists():
             continue
         for row in parse_examples(path.read_text(encoding='utf-8-sig'), characters):
-            rows.append({'id': f'user-added-{len(rows)}', **row, 'authorship': 'user-added-own-training'})
+            author = STUDIO_DRAFT_AUTHORSHIP if row.get('authorship') == STUDIO_DRAFT_AUTHORSHIP else 'user-added-own-training'
+            rows.append({'id': f'user-added-{len(rows)}', **row, 'authorship': author})
         sources[str(path)] = {'sha256': sha(path)}
     return rows, sources
 
@@ -168,8 +172,11 @@ def corpus(extra=None, destination=HERE/'corpus.json', five_levels=False):
     extra_paths=[HERE/'user-examples.jsonl']
     if extra and extra.resolve()!=extra_paths[0].resolve():extra_paths.append(extra)
     extras, extra_sources = additional_rows(extra_paths, characters)
-    rows.extend(extras)
+    if not five_levels:
+        rows.extend(extras)
     rows,quiet=spoken_rows(rows)
+    if five_levels:
+        rows.extend(extras)
     excluded.extend({'id':row['id'],'reason':'latest user policy: normal Gomi below 60 is nonverbal; not a spoken learning target'} for row in quiet)
     # Original replies remain byte-preserved in the source. This model only
     # learns spoken words; annotations, role prompts and old model output are absent.
@@ -189,7 +196,7 @@ def training_examples(rows,tok,fmap,five_levels=False):
     xs,fs,ys=[],[],[]
     for row in rows:
         history=[0]*4
-        for target in [tok[word] for word in words(row)]+[1]:
+        for target in [tok[word] for word in words(row, five_levels)]+[1]:
             xs.append(history[:]);fs.append([fmap[name] for name in features(row, five_levels)]);ys.append(target)
             history=(history+[target])[-4:]
     return np.asarray(xs,np.int32),np.asarray(fs,np.int32),np.asarray(ys,np.int32)
@@ -199,7 +206,7 @@ def learned_support(rows,tok,five_levels=False):
     grouped={}
     for row in rows:
         table=grouped.setdefault((scene(row, five_levels),row.get('meaning','action')), {})
-        sequence=[0,0]+[tok[word] for word in words(row)]+[1]
+        sequence=[0,0]+[tok[word] for word in words(row, five_levels)]+[1]
         for a,b,c in zip(sequence,sequence[1:],sequence[2:]):table.setdefault((a,b),set()).add(c)
     grammars=[];intern={};scenes={}
     for (key,_),table in sorted(grouped.items()):
@@ -252,7 +259,7 @@ def train(args):
     else:
         source = evidence_dir/'corpus.json'
         rows = corpus(args.extra, source, five_levels)
-    vocab = ['<bos>','<eos>','<pad>','<unk>'] + sorted({t for r in rows for t in words(r)})
+    vocab = ['<bos>','<eos>','<pad>','<unk>'] + sorted({t for r in rows for t in words(r, five_levels)})
     feature_names = sorted({f for r in rows for f in features(r, five_levels)}|{'mood:'+m for m in MOODS})
     tok = {t:i for i,t in enumerate(vocab)}
     grammars,scenes=learned_support(rows,tok,five_levels)
@@ -266,7 +273,7 @@ def train(args):
     if profiles:
         # Each token and the end-of-sentence target inherit the example's style weight.
         sample_weights = np.repeat(np.asarray([example_weight(row, profiles) for row in rows], dtype=np.float32),
-                                   [len(words(row)) + 1 for row in rows])
+                                   [len(words(row, five_levels)) + 1 for row in rows])
     model=OwnWordNet(len(vocab),len(fmap),seed=args.seed)
     order_rng=np.random.default_rng(args.seed)
     started = time.perf_counter()
@@ -300,12 +307,14 @@ def train(args):
             'learningAlgorithmSha256':sha(HERE/'neural.py'),
             'seed':args.seed,'epochs':args.epochs,'rows':len(rows),'wordExamples':len(y),
             'speechPolicy':(('Dorongi only; Home drafts and user-provided scenes' if args.extra else 'Dorongi only; awake Home actions') if args.dorongi else
+                'explicit PC studio examples can teach short reactions at every affinity level' if five_levels else
                 'normal Gomi below affection 60 is nonverbal before inference; cold/unwell source exceptions preserved'),
             'parameters':sum(p.size for p in model.params.values()),'trainingSeconds':round(time.perf_counter()-started,3),
             'trainingLoss':loss_value, 'commercialLegalClearance':False},
     }
     if five_levels:
         artifact['affinityLevels'] = 5
+        artifact['shortReactions'] = True
         artifact['provenance']['personalityTraits'] = {key: value['traits'] for key, value in profiles.items()}
         artifact['provenance']['personalityWeightingSha256'] = sha(HERE/'personality.py')
     if len(json.dumps(artifact,ensure_ascii=False,separators=(',',':')).encode('utf-8'))>2_000_000:

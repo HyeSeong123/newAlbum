@@ -5,13 +5,19 @@ import math
 import re
 
 TRAITS = {'kindness': '친절함', 'aloofness': '무심함', 'care': '세심함',
-          'playfulness': '장난기', 'curiosity': '호기심'}
+          'playfulness': '장난기', 'curiosity': '호기심', 'seeksComfort': '어리광·의지', 'irritability': '짜증남'}
+TRAIT_ALIASES = {label: key for key, label in TRAITS.items()}
+TRAIT_ALIASES.update({'어리광': 'seeksComfort', '의지함': 'seeksComfort', '짜증': 'irritability'})
+TRAIT_LABELS = '|'.join(re.escape(label) for label in TRAIT_ALIASES)
+TRAIT_LINE = re.compile(rf'\s*(?:[-*]\s+)?({TRAIT_LABELS})\s*[:=：]\s*(.*?)\s*')
 # Only explicit expressions provide weak style hints for older, untagged examples.
 CUES = {'kindness': ('고마', '다정', '괜찮', '도와', '고맙', '고맙소', '함께'),
         'aloofness': ('귀찮', '됐어', '나중에', '내버려', '관심 없', '흥', '혼자'),
         'care': ('조심', '살살', '살펴', '챙', '천천히', '다치', '발밑'),
         'playfulness': ('장난', '헤헤', '킥킥', '놀자', '신난', '히히'),
-        'curiosity': ('궁금', '어떻게', '어디', '뭐야', '무엇', '왜', '?')}
+        'curiosity': ('궁금', '어떻게', '어디', '뭐야', '무엇', '왜', '?'),
+        'seeksComfort': ('안아 줘', '안아줘', '곁에 있어', '옆에 있어', '기대고 싶', '혼자 두지 마'),
+        'irritability': ('짜증', '성가시', '성가셔', '그만 좀', '건드리지 마', '건들지 마')}
 DEFAULT_TRAITS = dict.fromkeys(TRAITS, 5)
 
 
@@ -19,7 +25,8 @@ DEFAULT_TRAITS = dict.fromkeys(TRAITS, 5)
 # text even when no trait can be inferred. Explicit numbers always win.
 DESCRIPTORS = {'kindness': r'친절|다정|상냥', 'aloofness': r'무심|무뚝뚝|덤덤',
                'care': r'세심|꼼꼼|사려 깊|배려', 'playfulness': r'장난기|장난꾸러기|짓궂',
-               'curiosity': r'호기심|궁금한 게 많'}
+               'curiosity': r'호기심|궁금한 게 많', 'seeksComfort': r'어리광|의지함|의지하|기대고 싶',
+               'irritability': r'짜증|신경질'}
 
 
 def suggested_traits(description):
@@ -46,9 +53,8 @@ def validate_profile(profile):
     if not isinstance(traits, dict):
         raise ValueError('성격 수치는 항목별로 입력해 주세요.')
     result = DEFAULT_TRAITS.copy()
-    aliases = {label: key for key, label in TRAITS.items()}
     for key, value in traits.items():
-        key = aliases.get(key, key)
+        key = TRAIT_ALIASES.get(key, key)
         if key not in TRAITS or type(value) is not int or not 1 <= value <= 10:
             raise ValueError('성격 항목과 1~10 사이의 정수를 확인해 주세요.')
         result[key] = value
@@ -91,12 +97,12 @@ def import_profile(filename, content, current):
     lines = []
     numbers = {}
     for line in content.splitlines():
-        match = re.fullmatch(r'\s*(?:[-*]\s+)?(친절함|무심함|세심함|장난기|호기심)\s*[:=：]\s*(.*?)\s*', line)
+        match = TRAIT_LINE.fullmatch(line)
         if match:
             label, value = match.groups()
             if not re.fullmatch(r'10|[1-9]', value):
                 raise ValueError(f'{label}은 1~10 사이의 정수로 입력해 주세요.')
-            key = next(key for key in TRAITS if TRAITS[key] == label)
+            key = TRAIT_ALIASES[label]
             numbers[key] = int(value)
         else:
             lines.append(line)

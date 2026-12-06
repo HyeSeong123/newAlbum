@@ -153,15 +153,9 @@ function actionLabel(id, character) {
   return state.labels[id] ?? id;
 }
 
-function quietGomi(row) {
-  return row.characterId === 'gomi' && row.affection < 60 && row.condition === 'normal';
-}
-
 function updateContext() {
   const row = conditions();
-  const quiet = quietGomi(row);
-  field('quiet-hint').hidden = !quiet;
-  field('add').disabled = quiet || adding;
+  field('add').disabled = adding;
   text('compare-context', contextLabel(row));
   clearComparison();
 }
@@ -169,10 +163,20 @@ function updateContext() {
 function actions() {
   const select = field('action');
   const oldAction = select.value;
-  const defaultActions = state.actions[target()][value('character')] ?? [];
-  const draftActions = currentDraft().filter((row) => row.characterId === value('character')).map((row) => row.action);
+  const character = value('character');
+  const defaultActions = state.actions[target()][character] ?? [];
+  const draftActions = currentDraft().filter((row) => row.characterId === character).map((row) => row.action);
   const ids = [...new Set([...defaultActions, ...draftActions])];
-  select.replaceChildren(...ids.map((id) => option(id, actionLabel(id, value('character')))), option('+new', '새 행동 입력…'));
+  const play = (state.playActions?.[character] ?? []).filter((id) => ids.includes(id));
+  const actionOption = (id) => option(id, actionLabel(id, character));
+  const options = ids.filter((id) => !play.includes(id)).map(actionOption);
+  if (play.length) {
+    const group = document.createElement('optgroup');
+    group.label = '함께 놀기';
+    group.append(...play.map(actionOption));
+    options.push(group);
+  }
+  select.replaceChildren(...options, option('+new', '새 행동 입력…'));
   if (ids.includes(oldAction)) select.value = oldAction;
   changeAction();
 }
@@ -253,14 +257,7 @@ function renderQueue() {
   }));
 }
 
-function verifyRows(rows) {
-  if (rows.some(quietGomi)) {
-    throw new Error('평소 고미는 가까운 사이가 되기 전에는 말없이 반응해요. 파일에서 해당 예시의 친한 정도(affection)를 60 이상으로 바꾸거나 몸 상태를 확인해 주세요.');
-  }
-}
-
 function appendRows(model, rows) {
-  verifyRows(rows);
   return editDraft(model, (current) => [...current, ...rows]);
 }
 
@@ -448,7 +445,7 @@ async function main() {
     } finally {
       adding = false;
       busyWriting(-1);
-      field('add').disabled = quietGomi(conditions());
+      field('add').disabled = false;
     }
   });
 

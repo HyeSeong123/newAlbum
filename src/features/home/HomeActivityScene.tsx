@@ -11,6 +11,7 @@ export type VisibleActivityScene = {
   janggiSquare?: number;
   pending?: boolean;
   watching?: boolean;
+  choosingGomiPlay?: boolean;
 };
 
 const janggiTargets = [

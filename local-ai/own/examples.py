@@ -7,6 +7,7 @@ from personality import TRAITS
 
 MOODS = ['calm', 'curious', 'delighted', 'playful', 'sleepy', 'irritated']
 CONDITIONS = ['normal', 'cold', 'unwell']
+STUDIO_DRAFT_AUTHORSHIP = 'agent-authored-studio-draft'
 ACTION_ID = re.compile(r'[a-z][a-z0-9-]{0,47}')
 MEANING_ID = re.compile(r'[a-z][a-z0-9-]{0,63}')
 
@@ -32,9 +33,9 @@ def normalize_example(row, characters, *, with_reply=True):
         raise ValueError('기분과 몸 상태를 확인해 주세요.')
     if with_reply:
         reply = row.get('reply')
-        if (not isinstance(reply, str) or not 4 <= len(reply.strip()) <= 50
-                or len(re.findall(r'[.!?]', reply)) > 2 or re.search(r'[<>{}\[\]\r\n]', reply)):
-            raise ValueError('대사를 줄바꿈 없이 4~50자, 최대 두 문장으로 입력해 주세요. 꺾쇠와 괄호 기호 < > { } [ ]는 사용할 수 없습니다.')
+        if (not isinstance(reply, str) or not 1 <= len(reply.strip()) <= 50
+                or len(re.findall(r'[.!?]+', re.sub(r'\.{2,}|…+', '', reply))) > 2 or re.search(r'[<>{}\[\]\r\n]', reply)):
+            raise ValueError('대사를 줄바꿈 없이 1~50자, 최대 두 문장으로 입력해 주세요. 꺾쇠와 괄호 기호 < > { } [ ]는 사용할 수 없습니다.')
         meaning = row.get('meaning', 'user-added')
         if not isinstance(meaning, str) or not MEANING_ID.fullmatch(meaning):
             raise ValueError('대사 묶음 이름(meaning)은 영문 소문자로 시작하고 소문자·숫자·하이픈을 최대 64자까지 사용할 수 있습니다.')
@@ -43,6 +44,8 @@ def normalize_example(row, characters, *, with_reply=True):
             if not isinstance(tag, str) or tag not in TRAITS:
                 raise ValueError('대사에서 드러나는 성격을 다시 선택해 주세요.')
             normalized['styleTrait'] = tag
+        if row.get('authorship') == STUDIO_DRAFT_AUTHORSHIP:
+            normalized['authorship'] = STUDIO_DRAFT_AUTHORSHIP
         normalized.update(reply=reply.strip(), meaning=meaning)
     return normalized
 
