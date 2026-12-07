@@ -1,0 +1,47 @@
+{
+  "potato": {
+    "play-cup-stacking": {"label": "스포츠 스태킹 (컵 쌓기)", "description": "알토가 컵을 빨리 쌓고 다시 포개는 놀이에 먼저 도전하는 상황이에요."}
+  },
+  "sweet-potato": {
+    "play-balanced-stones": {"label": "균형 돌탑 쌓기", "description": "구마루가 흔들리는 돌을 살피며 둘이서 돌탑을 쌓는 상황이에요."}
+  },
+  "orange": {
+    "play-orange-bowling": {"label": "귤 볼링", "description": "톡귤이 귤을 굴려 핀을 쓰러뜨리는 상황이에요."}
+  },
+  "ginkgo": {
+    "play-hidden-picture": {"label": "숨은그림찾기", "description": "후루가 그림 속에 감춰진 작은 물건을 가만히 찾아보는 상황이에요."}
+  },
+  "camellia": {
+    "play-capture-the-flag": {"label": "깃발 뺏기", "description": "끼룩이 차례와 작전을 정하고 깃발을 먼저 가져오는 경기예요."}
+  },
+  "magnolia": {
+    "play-memory-match": {"label": "메모리 게임 (그림 짝 맞추기)", "description": "온빛이 한 장씩 뒤집어 같은 그림 두 장을 찾는 상황이에요."}
+  },
+  "sea-lavender": {
+    "play-collaborative-drawing": {"label": "그림 이어 그리기", "description": "짜루가 상대가 그린 선에 자기 그림을 살며시 더하는 상황이에요."}
+  },
+  "grape": {
+    "play-story-chain": {"label": "이야기 이어 말하기", "description": "보슬이 상대가 한 문장 뒤에 한 문장을 더해 이야기를 만드는 상황이에요."}
+  },
+  "pear": {
+    "play-pattern-puzzle": {"label": "패턴 추리 퍼즐", "description": "파도리가 순서의 규칙을 찾아 다음 조각을 고르는 상황이에요."}
+  },
+  "rose": {
+    "play-target-toss": {"label": "과녁 던지기", "description": "바삭이가 과녁 점수를 세며 한 판 더 겨루는 상황이에요."}
+  },
+  "jujube": {
+    "play-clue-deduction": {"label": "단서 추리 게임", "description": "두두가 여러 단서를 비교해 수수께끼의 범인을 짐작하는 상황이에요."}
+  },
+  "chestnut": {
+    "play-team-treasure-hunt": {"label": "협동 보물찾기", "description": "삼동이 익숙한 친구와 짝을 지어 단서를 따라가는 상황이에요."}
+  },
+  "barley": {
+    "play-opposite-actions": {"label": "반대로 따라 하기", "description": "비비가 상대의 동작을 보고 반대 동작으로 답하는 상황이에요."}
+  },
+  "persimmon": {
+    "play-snack-pairing": {"label": "간식 짝 맞추기", "description": "꽃비가 맛이나 향이 잘 어울리는 간식 두 가지를 고르는 상황이에요."}
+  },
+  "peach": {
+    "play-shape-bingo": {"label": "글자 모양 빙고", "description": "기루가 주변에서 빙고판에 나온 글자 모양을 하나씩 찾는 상황이에요."}
+  }
+}

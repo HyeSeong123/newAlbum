@@ -1,0 +1,23 @@
+{
+  "play-which-hand": {
+    "label": "노즈워크 · 간식 든 손 찾기 (Which Hand?)",
+    "description": "고미가 냄새를 맡아 간식이 든 주먹을 고르는 상황이에요.",
+    "mobileLabel": "간식 든 손 찾기",
+    "prop": "✊",
+    "mood": "curious"
+  },
+  "play-tug": {
+    "label": "터그 놀이 (Tug-of-War)",
+    "description": "고미와 집사가 장난감 양쪽을 잡고 당기는 상황이에요.",
+    "mobileLabel": "터그 놀이",
+    "prop": "🪢",
+    "mood": "playful"
+  },
+  "play-hide-and-seek": {
+    "label": "숨바꼭질 리콜 (Hide-and-Seek Recall)",
+    "description": "집사가 숨어서 고미를 부르고, 고미가 목소리를 따라 찾는 상황이에요.",
+    "mobileLabel": "숨바꼭질",
+    "prop": "👣",
+    "mood": "playful"
+  }
+}

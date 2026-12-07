@@ -1,6 +1,7 @@
 import type { CharacterDefinition, OwnedCharacter } from "./models";
 import { gomiAffinity } from "./gomiAffinity";
 import type { CompanionMotion } from "./companionBehavior";
+import gomiPlayActivities from "./data/gomiPlayActivities.json";
 
 // Home-only, imaginary interactions. No GPS, media contents, account data or native AI work is accessed.
 export const COMPANION_ACTIONS = ["walk", "treat", "pet", "play", "rest"] as const;
@@ -21,6 +22,17 @@ export type SpecialActivity = {
     ai?: boolean;
   };
 };
+export const GOMI_PLAY_CHOICES = Object.entries(gomiPlayActivities).map(([id, game]): SpecialActivity => ({
+  label: game.mobileLabel,
+  scene: {
+    id, prop: game.prop, outcome: game.description,
+    mood: game.mood === "curious" ? "curious" : "playful",
+    energy: -1, ai: true,
+  },
+}));
+export function isGomiPlayAction(id: string | undefined): boolean {
+  return id !== undefined && Object.hasOwn(gomiPlayActivities, id);
+}
 export const FIRST_LOVE_CHAPTERS = [
   { id:"first-love-meeting", title:"개울가의 첫 만남", prop:"🌿" },
   { id:"first-love-letter", title:"접어 둔 편지", prop:"💌" },
@@ -111,6 +123,9 @@ export function companionActionLabel(definition: CharacterDefinition, action: Co
   return definition.specialActivities?.[action]?.label ?? baseActionLabel(definition, action);
 }
 export function companionHistoryLabel(definition: CharacterDefinition, { action, activityId }: CompanionMemory["history"][number]): string {
+  const gomiPlay = definition.type === "gomi" && action === "play"
+    ? GOMI_PLAY_CHOICES.find(item => item.scene?.id === activityId) : undefined;
+  if (gomiPlay) return gomiPlay.label;
   const specific = definition.specialActivities?.[action];
   if (definition.id === "apple" && action === "pet") {
     if (activityId === "straighten-hat") return "갓 매만지기";
@@ -165,8 +180,10 @@ const afterLines: Record<CompanionAction, readonly string[]> = {
   rest: ["오늘은 서두르지 말자.", "조용한 시간도 소중해.", "잠깐의 휴식도 남겨 두자."],
 };
 export function performCompanionActivity(definition: CharacterDefinition, previous: CompanionMemory,
-  action: CompanionAction, affection: number, day: string, state: { sleeping?:boolean; random?:() => number } = {}): CompanionReply {
-  const activity = definition.specialActivities?.[action];
+  action: CompanionAction, affection: number, day: string,
+  state: { sleeping?:boolean; random?:() => number; playChoice?: SpecialActivity } = {}): CompanionReply {
+  const activity = definition.type === "gomi" && action === "play" && !state.sleeping && state.playChoice
+    ? state.playChoice : definition.specialActivities?.[action];
   const scene = activity?.scene;
   if (scene?.id === "bake-bread" && previous.bakery !== "filled") {
     return { line:"고구마 앙금부터 넣어 줘!", memory:previous, authored:true };

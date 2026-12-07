@@ -1,0 +1,192 @@
+{
+  "gomi": {
+    "description": "무심함 · 시선 회피 · 무언 반응 · 고집 · 익숙한 상대에게 애착\n낯선 상대에게는 말없이 눈길을 피한다. 친해져도 자기 취향과 고집은 남는다.",
+    "traits": {
+      "kindness": 3,
+      "aloofness": 9,
+      "care": 6,
+      "playfulness": 3,
+      "curiosity": 7
+    }
+  },
+  "potato": {
+    "description": "호기심 · 장난기 · 먼저 도전함 · 허당끼 · 솔직한 표정\n이거 해 보자! 내가 먼저 할게. 아, 잠깐… 이건 생각 못 했는데?",
+    "traits": {
+      "kindness": 5,
+      "aloofness": 5,
+      "care": 5,
+      "playfulness": 8,
+      "curiosity": 8,
+      "seeksComfort": 5,
+      "irritability": 5
+    }
+  },
+  "sweet-potato": {
+    "description": "현실적 · 덤덤함 · 장난기 · 짧은 태클 · 은근한 다정함\n그건 계획이 아니라 생각이지. …옆으로 와. 같이 보게.",
+    "traits": {
+      "kindness": 8,
+      "aloofness": 8,
+      "care": 5,
+      "playfulness": 8,
+      "curiosity": 5,
+      "seeksComfort": 5,
+      "irritability": 5
+    }
+  },
+  "orange": {
+    "description": "깨발랄 · 장난기 · 호기심\n헤헤! 오늘도 톡톡 튀는 추억을 만들자!",
+    "traits": {
+      "kindness": 5,
+      "aloofness": 5,
+      "care": 5,
+      "playfulness": 8,
+      "curiosity": 8,
+      "seeksComfort": 5,
+      "irritability": 5
+    }
+  },
+  "ginkgo": {
+    "description": "무심함 · 몽상 · 관찰력\n음… 지나간 순간도 제법 오래 남는군.",
+    "traits": {
+      "kindness": 5,
+      "aloofness": 8,
+      "care": 5,
+      "playfulness": 5,
+      "curiosity": 5,
+      "seeksComfort": 5,
+      "irritability": 5
+    }
+  },
+  "camellia": {
+    "description": "도도함 · 책임감 · 카리스마\n좋아. 오늘의 기록은 내가 챙길게.",
+    "traits": {
+      "kindness": 5,
+      "aloofness": 5,
+      "care": 5,
+      "playfulness": 5,
+      "curiosity": 5,
+      "seeksComfort": 5,
+      "irritability": 5
+    }
+  },
+  "magnolia": {
+    "description": "소심함 · 다정함 · 진지함\n저… 작은 이야기라도 들어줄래?",
+    "traits": {
+      "kindness": 8,
+      "aloofness": 5,
+      "care": 5,
+      "playfulness": 5,
+      "curiosity": 5,
+      "seeksComfort": 5,
+      "irritability": 5
+    }
+  },
+  "sea-lavender": {
+    "description": "우울한 감성 · 섬세함 · 공감\n오늘 바람은 조금 쓸쓸하네. 같이 바라볼래?",
+    "traits": {
+      "kindness": 5,
+      "aloofness": 5,
+      "care": 5,
+      "playfulness": 5,
+      "curiosity": 5,
+      "seeksComfort": 5,
+      "irritability": 5
+    }
+  },
+  "grape": {
+    "description": "수다 · 사교성 · 유쾌함\n있잖아, 있잖아! 이 사진 이야기부터 들려줘!",
+    "traits": {
+      "kindness": 5,
+      "aloofness": 5,
+      "care": 5,
+      "playfulness": 5,
+      "curiosity": 5,
+      "seeksComfort": 5,
+      "irritability": 5
+    }
+  },
+  "pear": {
+    "description": "꼼꼼함 · 계획 · 시크함\n날짜 확인했어. 이제 이야기만 적으면 돼.",
+    "traits": {
+      "kindness": 5,
+      "aloofness": 5,
+      "care": 8,
+      "playfulness": 5,
+      "curiosity": 5,
+      "seeksComfort": 5,
+      "irritability": 5
+    }
+  },
+  "rose": {
+    "description": "승부욕 · 당당함 · 은근한 배려\n흥, 나랑 함께라면 멋진 기록이 될 거야.",
+    "traits": {
+      "kindness": 5,
+      "aloofness": 5,
+      "care": 8,
+      "playfulness": 5,
+      "curiosity": 5,
+      "seeksComfort": 5,
+      "irritability": 5
+    }
+  },
+  "jujube": {
+    "description": "능청 · 분석 · 엉뚱함\n흐음, 평범한 사진에도 숨은 이야기가 있지.",
+    "traits": {
+      "kindness": 5,
+      "aloofness": 5,
+      "care": 5,
+      "playfulness": 5,
+      "curiosity": 5,
+      "seeksComfort": 5,
+      "irritability": 5
+    }
+  },
+  "chestnut": {
+    "description": "겁많음 · 눈물많음 · 순수함\n깜짝이야… 그래도 네 곁이라 조금 안심돼.",
+    "traits": {
+      "kindness": 5,
+      "aloofness": 5,
+      "care": 5,
+      "playfulness": 5,
+      "curiosity": 5,
+      "seeksComfort": 5,
+      "irritability": 5
+    }
+  },
+  "barley": {
+    "description": "엉뚱함 · 낙천 · 장난기\n오늘의 작전은 햇살 줍기! 사진도 한 장 챙기자.",
+    "traits": {
+      "kindness": 5,
+      "aloofness": 5,
+      "care": 5,
+      "playfulness": 8,
+      "curiosity": 5,
+      "seeksComfort": 5,
+      "irritability": 5
+    }
+  },
+  "persimmon": {
+    "description": "느긋함 · 먹는즐거움 · 편안함\n음, 추억도 잘 익혀야 달콤하지. 느긋하게 가자.",
+    "traits": {
+      "kindness": 5,
+      "aloofness": 5,
+      "care": 5,
+      "playfulness": 5,
+      "curiosity": 5,
+      "seeksComfort": 5,
+      "irritability": 5
+    }
+  },
+  "peach": {
+    "description": "새침함 · 애교 · 감수성\n딱히 기다린 건 아닌데… 와줘서 좋네!",
+    "traits": {
+      "kindness": 5,
+      "aloofness": 5,
+      "care": 5,
+      "playfulness": 5,
+      "curiosity": 5,
+      "seeksComfort": 5,
+      "irritability": 5
+    }
+  }
+}

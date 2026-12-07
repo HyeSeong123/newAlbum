@@ -122,6 +122,9 @@
 .homeActivityDialog .companionChatHeader h2 { margin: 0; color: #514536; line-height: 1.5; word-break: keep-all; }
 .homeActivityDialogContent { display: grid; gap: 14px; overflow-y: auto; overscroll-behavior: contain; padding: 16px; }
 .homeActivityDialog .homeActivityDialogContent button { min-height: 48px; }
+.homeGomiPlayChoices { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.homeGomiPlayChoices > .homeActivity { justify-content: flex-start; width: 100%; text-align: start; }
+.homeGomiPlayChoices > .homeActivity > span:first-child { min-width: 1.4em; flex: none; text-align: center; }
 .homeActivityReply { display: grid; justify-items: center; gap: 8px; text-align: center; }
 .homeActivityReply :is(.homeSpeech, .homeQuiet, .homeSpeechNotice) { min-height: 0; padding: 15px 12px; }
 .homeActivityReply :is(.homeSpeech, .homeQuiet)::after { content: none; }
