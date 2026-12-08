@@ -41,6 +41,9 @@ async function installSnapshot(page:Page,initial:Companion[],event?:{ id:number;
     } } });
   },{ initial,event });
 }
+async function startPlay(page:Page) {
+  await page.getByRole('dialog').getByRole('button',{name:'놀이 시작',exact:true}).click();
+}
 const cardFor = (page:Page,name:string) => page.locator('.characterCard').filter({ has:page.getByRole('heading',{ name,exact:true }) });
 
 test('other friends keep their drawing while five activities and quiet rest have distinct motions', async ({page},testInfo) => {
@@ -55,6 +58,7 @@ test('other friends keep their drawing while five activities and quiet rest have
   await page.getByRole('button',{name:'함께하기',exact:true}).click();
   for(const [label,motion] of [['함께 산책','walk'],['물 주기','treat'],['쓰다듬기','pet'],['새싹 박수 놀이','play'],['함께 쉬기','rest']]) {
     await page.getByRole('button',{name:label,exact:true}).click();
+    if(motion==='play')await startPlay(page);
     await expect(visual).toHaveAttribute('data-motion',motion);
     expect(await page.evaluate(()=>(window as any).originalFriendDrawing===document.querySelector('.homeMascot .characterPortrait image'))).toBe(true);
     const message=page.locator('#homeMessage');
@@ -65,7 +69,7 @@ test('other friends keep their drawing while five activities and quiet rest have
       await expect(page.locator('.homeSpeech')).toHaveCount(0);
       await expect(message).toHaveAttribute('data-source','status');
     }
-    await page.getByRole('button',{name:'함께하기 닫기',exact:true}).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
   }
   await page.clock.fastForward(60_000);
   await expect(visual).toHaveAttribute('data-motion','rest');
@@ -106,13 +110,14 @@ for (const [id, name] of [['potato','알토'],['sweet-potato','구마루']] as c
       [id==='potato'?'새싹 박수 놀이':'흙 언덕 넘기','play','stars'],['함께 쉬기','rest','sleep'],
     ] as const) {
       await page.getByRole('button',{name:label,exact:true}).click();
+      if(motion==='play')await startPlay(page);
       await expect(visual).toHaveAttribute('data-motion',motion);
       const activeEffect=visual.locator(`.brotherFx[data-brother-effect="${effect}"]`);
       // Previous effects can overlap briefly during their exit transition.
       await expect(activeEffect).toHaveCount(1);
       await expect(activeEffect).toBeVisible();
       expect(await page.evaluate(()=>(window as any).savedPortrait===document.querySelector('.homeMascot .characterPortrait image'))).toBe(true);
-      await page.getByRole('button',{name:'함께하기 닫기',exact:true}).click();
+      await expect(page.getByRole('dialog')).toHaveCount(0);
     }
     await expect(visual.locator('.brotherGround')).toHaveCount(1);
     await expect(page.locator('.homeMascot .characterHeart')).toHaveCount(0);
@@ -404,10 +409,11 @@ test('all current designs are legible in a narrow book and the seagull gift foll
   await page.getByRole('button',{name:'함께하기',exact:true}).click();
   await page.getByRole('button',{name:'새우 과자 주기'}).click();
   await expect(page.locator('.homeMascot .characterVisual')).toHaveAttribute('data-motion','treat');
-  await expect(page.locator('[data-activity="offer-shrimp-cracker"]')).toContainText('새우 과자');
+  await expect(page.locator('.homeInlineScene [data-activity="offer-shrimp-cracker"]')).toBeVisible();
   await expect(page.locator('#homeMessage[data-source=activity]')).toContainText('새우 과자');
-  await page.getByRole('button',{name:'함께하기 닫기',exact:true}).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.getByRole('button',{name:'연 날리기',exact:true}).click();
+  await startPlay(page);
   await expect(page.locator('#homeMessage[data-source=activity]')).toContainText('연줄');
   await expect(portrait).toHaveAttribute('src','/characters/portraits/pencil/camellia.webp');
   await page.screenshot({path:'preview-results/audit/seagull-home-393.png'});
@@ -425,7 +431,7 @@ test('a narrow Home shows AlTo’s own actions and Help uses the visible button 
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   await water.click();
   await expect(page.locator('#homeMessage[data-source=activity]')).toContainText('물방울');
-  await page.getByRole('button',{name:'함께하기 닫기',exact:true}).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await panel.screenshot({path:`preview-results/audit/alto-actions-${info.project.name}.png`});
   const memory=()=>page.evaluate(()=>localStorage.getItem('gamjassak:companion:v1:potato'));
   const before=await memory();
@@ -465,16 +471,17 @@ test('Dorongi offers his own basic lines when AI fails and still speaks in Help'
   for (const [action,{label,replies}] of Object.entries(scholar.specialActivities)) {
     await page.getByRole('button',{name:label,exact:true}).click();
     if(action==='play') await page.getByRole('button',{name:'차를 한 칸 올리기'}).click();
+    if(action==='pet') await page.getByRole('button',{name:'랜덤 수련',exact:true}).click();
     if(action==='treat') await page.getByRole('button',{name:'두 잔에 따르기'}).click();
     if(replies) await expectReply(replies);
     else await expect(reply).not.toBeEmpty();
-    await page.getByRole('button',{name:'함께하기 닫기',exact:true}).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
   }
   await page.getByRole('button',{name:'지켜보기',exact:true}).click();
   await expect(page.locator('#homeMessage')).toHaveAttribute('data-state','watching');
   await expect(reply).toHaveCount(0);
   await expect(page.locator('.homeCharacterMeta')).toContainText('친밀도 1');
-  await page.getByRole('button',{name:'함께하기 닫기',exact:true}).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.getByRole('button',{name:'현재 화면 도움말'}).click();
   const help=page.getByRole('dialog',{name:'버튼 도움말'});
   await expect(help.locator('.characterHelpName')).toHaveText('도롱이');
@@ -802,9 +809,10 @@ for (const [before, after, tier] of [[0,1,0],[19,20,1],[29,30,2],[58,59,2],[59,6
       await page.getByRole('button',{name:'함께하기',exact:true}).click();
       for(const label of ['함께 산책','간식 주기','쓰다듬기','함께 놀기','함께 쉬기']){
         await page.getByRole('button',{name:label,exact:true}).click();
+        if(label==='함께 놀기')await startPlay(page);
         await expect(page.locator('#homeMessage')).toHaveAttribute('data-source','nonverbal');
         await expect(page.locator('#homeMessage')).toHaveAttribute('data-state','quiet');
-        await page.getByRole('button',{name:'함께하기 닫기',exact:true}).click();
+        await expect(page.getByRole('dialog')).toHaveCount(0);
       }
       expect(await page.evaluate(()=>(window as any).affinityInputs)).toEqual([]);
       expect(await page.evaluate(()=>(window as any).sproutCommands.filter((c:any)=>c.command==='interact_character'))).toHaveLength(1);

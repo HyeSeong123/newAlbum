@@ -33,20 +33,7 @@
   line-height: 1.8;
   word-break: keep-all;
 }
-/* Label generated speech separately from the nonverbal ellipsis. Status and
-   repair hints are not presented as the character's words. */
-.homeSpeech[data-source]::before {
-  position: absolute;
-  top: 2px;
-  right: 12px;
-  color: #817b6d;
-  font-size: 10px;
-  font-weight: 500;
-  line-height: 1.4;
-  pointer-events: none;
-}
-.homeSpeech[data-source="on-device"]::before { content: "AI가 만든 말"; }
-.homeSpeech[data-source="activity"]::before { content: "행동 반응"; }
+/* Response provenance is retained in data-source and AI settings, not as an extra caption. */
 .homeSpeechNotice {
   display: grid;
   place-items: center;
@@ -122,12 +109,11 @@
 .homeActivityDialog .companionChatHeader h2 { margin: 0; color: #514536; line-height: 1.5; word-break: keep-all; }
 .homeActivityDialogContent { display: grid; gap: 14px; overflow-y: auto; overscroll-behavior: contain; padding: 16px; }
 .homeActivityDialog .homeActivityDialogContent button { min-height: 48px; }
-.homeActivityReply { display: grid; justify-items: center; gap: 8px; text-align: center; }
-.homeActivityReply :is(.homeSpeech, .homeQuiet, .homeSpeechNotice) { min-height: 0; padding: 15px 12px; }
-.homeActivityReply :is(.homeSpeech, .homeQuiet)::after { content: none; }
-.homeActivityReply .homeQuietDescription { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; font-size: 13px; }
-.homeActivityPreview { display: grid; justify-items: center; }
-.homeActivityPreview .characterVisual { width: 138px; }
+.homeActivityPicker { display: grid; gap: 8px; width: 100%; }
+.homeActivityPicker button { justify-content: flex-start; }
+.homeInlineScene { width: min(100%, 350px); }
+.homeInlineScene .homeActivityScene { padding: 4px 0 8px; border: 0; background: transparent; }
+.homeInlineScene .homeActivityProp { font-size: 27px; }
 .homeActivityScene {
   display: grid;
   justify-items: center;
@@ -158,7 +144,7 @@
   place-items: center;
   border: 1px solid #c0a478;
 }
-.homeActivityDialog .homeJanggiBoard button { border-radius: 0; padding: 0; background: #e2eacb; cursor: pointer; font-size: 22px; }
+.homeJanggiBoard button { border-radius: 0; padding: 0; background: #e2eacb; cursor: pointer; font-size: 22px; }
 .homeJanggiBoard [data-piece] { background: #fff4de; font-weight: bold; }
 .homeActivitiesChoices { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; width: 100%; padding: 12px; border: 1px solid #dcdccd; border-radius: 14px; background: #fffefa; }
 .homeActivity { display: flex; min-width: 0; min-height: 48px; align-items: center; justify-content: center; gap: 8px; padding: 10px 8px; border: 1px solid #e0e4d8; border-radius: 9px; background: #f8f9f3; color: #455441; font-size: 13px; font-weight: 600; }

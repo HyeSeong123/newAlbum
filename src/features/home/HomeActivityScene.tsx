@@ -10,7 +10,6 @@ export type VisibleActivityScene = {
   chapter?: number;
   janggiSquare?: number;
   pending?: boolean;
-  watching?: boolean;
 };
 
 const janggiTargets = [
@@ -48,7 +47,7 @@ export function HomeActivityDialog({ activity, onClose, onJanggiMove, onPour, on
   </div>;
 }
 
-function HomeActivityScene({ activity, onJanggiMove, onPour, onNextChapter, chapterPending }: {
+export function HomeActivityScene({ activity, onJanggiMove, onPour, onNextChapter, chapterPending }: {
   activity: VisibleActivityScene;
   onJanggiMove: (square: number) => void;
   onPour: () => void;
@@ -84,9 +83,8 @@ function HomeActivityScene({ activity, onJanggiMove, onPour, onNextChapter, chap
           : story?.prop ?? scene.prop}
       </div>
     )}
-    <p role="status">{waitingForMove ? "차를 옮길 자리를 골라요."
-      : waitingForPour ? "소반에 빈 잔 두 개를 놓았어요."
-      : story ? `${chapter} / 3 · ${story.title}` : scene.outcome}</p>
+    {waitingForMove && <p>차를 옮길 자리를 골라요.</p>}
+    {story && <p>{chapter} / 3 · {story.title}</p>}
     {waitingForPour && <button className="homeActivity" type="button" onClick={onPour}>두 잔에 따르기</button>}
     {story && chapter < FIRST_LOVE_CHAPTERS.length &&
       <button className="homeActivity" type="button" disabled={chapterPending} onClick={onNextChapter}>이어서 듣기</button>}

@@ -33,3 +33,10 @@
 .companionAiMetrics dt { min-width:0; }
 .companionAiMetrics dd { margin:0; text-align:right; }
 
+
+/* The notice stays inside the app dialog; its exit controls never scroll away. */
+.companionChatHeader { flex: none; }
+.companionChatSetup { min-height: 0; }
+.companionAiNoticeButton { color: var(--muted); text-decoration: underline; background: transparent; }
+.companionAiNoticeBody { justify-items: stretch; text-align: left; }
+.companionAiNoticeText { white-space: pre-wrap; overflow-wrap: anywhere; }

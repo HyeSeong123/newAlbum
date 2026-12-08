@@ -9,8 +9,8 @@ import { characterDefinitions, characterName, dialogueLines, nextDialogue, type 
 import { useGomiBehavior } from "../characters/useGomiBehavior";
 import { gomiCanSpeak } from "../characters/gomiBehavior";
 import { useCompanionBehavior } from "../characters/useCompanionBehavior";
-import { COMPANION_ACTIONS, companionActionLabel, companionDisturbsSleep, performCompanionActivity, readCompanionMemory, saveCompanionMemory, type CompanionAction } from "../characters/companionActivities";
-import { HomeActivityDialog, type VisibleActivityScene } from "./HomeActivityScene";
+import { COMPANION_ACTIONS, DORONGI_TRAINING, companionActionLabel, companionDisturbsSleep, performCompanionActivity, readCompanionMemory, saveCompanionMemory, type CompanionAction } from "../characters/companionActivities";
+import { HomeActivityDialog, HomeActivityScene, type VisibleActivityScene } from "./HomeActivityScene";
 import "../characters/characters.css";
 import "./home.css";
 
@@ -52,6 +52,8 @@ export function HomeView({ today, itemCount, albumCount, diaryCount, onShowLibra
   const [happy, setHappy] = useState(false);
   const [activitiesOpen, setActivitiesOpen] = useState(false);
   const [activityScene, setActivityScene] = useState<VisibleActivityScene>();
+  const [activityPicker, setActivityPicker] = useState<CompanionAction>();
+  const janggiOpen = activityScene?.pending && activityScene.scene?.id === "janggi";
   const [aiSetupOpen, setAiSetupOpen] = useState(false);
   const [aiStatus, setAiStatus] = useState<"idle" | "quiet" | "watching" | "generating" | "failed">("idle");
   const [quietResponseId, setQuietResponseId] = useState(0);
@@ -72,15 +74,15 @@ export function HomeView({ today, itemCount, albumCount, diaryCount, onShowLibra
   });
   const lastLine = useRef(0);
   useEffect(()=>{
-    if(activityScene||document.hidden||(!["generating","quiet","watching","failed"].includes(aiStatus)&&!spokenLine))return;
-    const message=document.getElementById("homeMessage");if(!message)return;
+    if(activityPicker||janggiOpen||aiSetupOpen||document.hidden||(!activityScene?.pending&&!["generating","quiet","watching","failed"].includes(aiStatus)&&!spokenLine))return;
+    const message=activityScene?.pending ? document.querySelector(".homeInlineScene") : document.getElementById("homeMessage");if(!message)return;
     const box=message.getBoundingClientRect(),x=box.left+box.width/2;
     const visible=box.top>=0&&box.bottom<=window.innerHeight&&[box.top+2,box.top+box.height/2,box.bottom-2].every(y=>{
       const hit=document.elementFromPoint(x,y);return hit!=null&&message.contains(hit);
     });
     // Bring a mascot response back into view when the sticky header covers it.
     if(!visible)message.scrollIntoView({block:"center",behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
-  },[activityScene,aiStatus,spokenLine,quietResponseId]);
+  },[activityPicker,janggiOpen,aiSetupOpen,activityScene,aiStatus,spokenLine,quietResponseId]);
   const timer = useRef<number | undefined>(undefined);
   const reactionRequest = useRef(0);
   const storedInteraction = useRef<Promise<OwnedCharacter | undefined>>(Promise.resolve(undefined));
@@ -90,6 +92,7 @@ export function HomeView({ today, itemCount, albumCount, diaryCount, onShowLibra
         ++reactionRequest.current;
         retryContext.current = undefined;
         setActivityScene(undefined);
+        setActivityPicker(undefined);
         setSpokenLine(undefined);
         setAiStatus("idle");
       }
@@ -104,6 +107,7 @@ export function HomeView({ today, itemCount, albumCount, diaryCount, onShowLibra
     storedInteraction.current = Promise.resolve(undefined);
     setActivitiesOpen(false);
     setActivityScene(undefined);
+    setActivityPicker(undefined);
     setAiSetupOpen(false);
     setQuietResponseId(0);
     setSpokenLine(undefined);
@@ -176,6 +180,7 @@ export function HomeView({ today, itemCount, albumCount, diaryCount, onShowLibra
   function talk() {
     if (!definition || !mainCharacter || (isGomi && !gomi.ready)) return;
     setActivityScene(undefined);
+    setActivityPicker(undefined);
     // Draw from every other message, so even rapid clicks never repeat the last line.
     const next = nextDialogue(lines,lastLine.current);
     lastLine.current=next;
@@ -221,14 +226,25 @@ export function HomeView({ today, itemCount, albumCount, diaryCount, onShowLibra
     retryContext.current = undefined;
     window.clearTimeout(timer.current);
     setHappy(false);
-    setActivityScene({ title:"지켜보기", watching:true });
+    setActivityScene(undefined);
+    setActivityPicker(undefined);
     setSpokenLine(undefined);
     setAiFailure("");
     setQuietResponseId(request);
     setAiStatus("watching");
   }
 
-  function chooseActivity(action: CompanionAction, input?: { janggiSquare: number } | { poured: true }) {
+  function openActivity(action: CompanionAction) {
+    if (!definition || !mainCharacter || (isGomi && !gomi.ready)) return;
+    const scene = definition.specialActivities?.[action]?.scene;
+    if (scene?.id === "training" || (action === "play" && scene?.id !== "janggi")) {
+      setActivityPicker(action);
+      return;
+    }
+    chooseActivity(action);
+  }
+
+  function chooseActivity(action: CompanionAction, input?: { janggiSquare: number } | { poured: true } | { trainingId: string }) {
     if (!definition || !mainCharacter || (isGomi && !gomi.ready)) return;
     const scene = definition.specialActivities?.[action]?.scene;
     const title = companionActionLabel(definition, action);
@@ -243,7 +259,9 @@ export function HomeView({ today, itemCount, albumCount, diaryCount, onShowLibra
     }
     const sleeping = isGomi && gomi.sleeping;
     const previous=readCompanionMemory(mainCharacter.id);
-    const result = performCompanionActivity(definition, previous, action, mainCharacter.affection, today, { sleeping });
+    const result = performCompanionActivity(definition, previous, action, mainCharacter.affection, today, {
+      sleeping, trainingId: input && "trainingId" in input ? input.trainingId : undefined,
+    });
     if (result.memory === previous) {
       setActivityScene({ title });
       showActivityReply(result.line);
@@ -290,16 +308,15 @@ export function HomeView({ today, itemCount, albumCount, diaryCount, onShowLibra
     {spokenLine
       ? <p id="homeMessage" className="homeSpeech" data-source={spokenLine.source}
           role="status" aria-live="polite" aria-atomic="true">{spokenLine.text}</p>
-      : aiStatus === "quiet" || (isGomi && !gomiCanSpeak(mainCharacter?.affection || 0) && ["idle","watching"].includes(aiStatus))
+      : aiStatus === "quiet" || aiStatus === "watching" || (isGomi && !gomiCanSpeak(mainCharacter?.affection || 0) && aiStatus === "idle")
         ? <p id="homeMessage" className="homeQuiet" data-source="nonverbal" data-state={aiStatus} data-response-id={quietResponseId} role="status" aria-live="polite">
             <span className="homeQuietDots" aria-hidden="true">...</span>
-            <span className="homeQuietDescription">{aiStatus === "watching" ? "고미를 조용히 지켜보고 있어요." : gomi.sleeping ? "고미가 말없이 쉬고 있어요." : activityScene ? "고미가 조용히 반응해요." : "고미가 말없이 거리를 두고 있어요."}</span>
+            <span className="homeQuietDescription">{aiStatus === "watching" ? `${definition ? characterName(definition, mainCharacter) : "친구"}의 모습을 조용히 지켜보고 있어요.` : gomi.sleeping ? "고미가 말없이 쉬고 있어요." : activityScene ? "고미가 조용히 반응해요." : "고미가 말없이 거리를 두고 있어요."}</span>
           </p>
       : <p id="homeMessage" className="homeSpeechNotice" data-source="status" data-state={aiStatus}
           role="status" aria-live="polite" aria-atomic="true">
           {aiStatus === "generating" ? "AI가 대사를 생성하고 있어요." :
             aiStatus === "failed" ? aiFailure :
-            aiStatus === "watching" ? `${definition ? characterName(definition, mainCharacter) : "친구"}의 모습을 조용히 지켜보고 있어요.` :
             isGomi && !gomi.ready ? "친구를 준비하고 있어요." :
             definition ? "친구를 터치하면 AI가 새로운 대사를 만들어요." : "친구를 선택하면 AI와 대화할 수 있어요."}
         </p>}
@@ -321,23 +338,34 @@ export function HomeView({ today, itemCount, albumCount, diaryCount, onShowLibra
   return <section className="homeView" aria-label="곰고미 홈">
     {aiSetupOpen && definition && mainCharacter && <CompanionAiSetup key={mainCharacter.id} definition={definition} owned={mainCharacter}
       onClose={() => setAiSetupOpen(false)} />}
-    {activityScene && <HomeActivityDialog activity={activityScene} onClose={closeActivity}
-      onJanggiMove={square => chooseActivity("play", { janggiSquare:square })}
-      onPour={() => chooseActivity("treat", { poured:true })}
-      onNextChapter={() => chooseActivity("walk")}
-      chapterPending={aiStatus === "generating" || aiStatus === "failed"}>
-      {activityScene.watching && <div className="homeActivityPreview" aria-hidden="true">{mascot}</div>}
-      {!activityScene.pending && <div className="homeActivityReply">{response}</div>}
+    {activityPicker && definition && <HomeActivityDialog activity={{ title:companionActionLabel(definition, activityPicker) }} onClose={() => setActivityPicker(undefined)}
+      onJanggiMove={() => {}} onPour={() => {}} onNextChapter={() => {}} chapterPending={false}>
+      <div className="homeActivityPicker" role="group" aria-label="놀이 선택">
+        {definition.specialActivities?.[activityPicker]?.scene?.id === "training" ? <>
+          {DORONGI_TRAINING.map(training => <button key={training.id} type="button" className="homeActivity" onClick={() => {
+            setActivityPicker(undefined); chooseActivity(activityPicker, { trainingId:training.id });
+          }}><span aria-hidden="true">{training.prop}</span>{training.title}</button>)}
+          <button type="button" className="homeActivity" onClick={() => { setActivityPicker(undefined); chooseActivity(activityPicker); }}>랜덤 수련</button>
+        </> : <button type="button" className="homeActivity" onClick={() => { setActivityPicker(undefined); chooseActivity(activityPicker); }}>놀이 시작</button>}
+      </div>
     </HomeActivityDialog>}
+    {janggiOpen && activityScene && <HomeActivityDialog activity={activityScene} onClose={closeActivity}
+      onJanggiMove={square => chooseActivity("play", { janggiSquare:square })}
+      onPour={() => {}} onNextChapter={() => {}} chapterPending={false} />}
     <div className="homeWelcome">
       <time className="homeDate" dateTime={today}>{dateLabel}</time>
       <h2>작은 하루가 자라는 곳</h2>
       <p className="homeIntroduction">소중한 순간도, 평범한 하루도 차곡차곡 담아두세요.</p>
       <div className="homeCompanion">
-        <div className="homeDialogueSlot">{!activityScene && response}</div>
+        <div className="homeDialogueSlot">{response}</div>
         <button className={`homeMascot${happy ? " happy" : ""}`} type="button" aria-label={`${definition ? characterName(definition, mainCharacter) : "곰고미"}에게 말 걸기`} onClick={talk}>
           {mascot}
         </button>
+        {activityScene?.scene && !janggiOpen && <div className="homeInlineScene">
+          <HomeActivityScene activity={activityScene} onJanggiMove={square => chooseActivity("play", { janggiSquare:square })}
+            onPour={() => chooseActivity("treat", { poured:true })} onNextChapter={() => chooseActivity("walk")}
+            chapterPending={aiStatus === "generating" || aiStatus === "failed"} />
+        </div>}
         {definition && mainCharacter && <p className="homeCharacterMeta"><strong>{characterName(definition, mainCharacter)}</strong><span className="homeAffection"><Heart size={14} aria-hidden="true" />친밀도 {mainCharacter.affection}</span></p>}
         {definition && mainCharacter && <div className="homeActivities">
           <button type="button" className="homeActivitiesToggle" data-help="companion-ai" onClick={() => setAiSetupOpen(true)}>AI 반응 설정</button>
@@ -350,13 +378,13 @@ export function HomeView({ today, itemCount, albumCount, diaryCount, onShowLibra
               const special = definition.specialActivities?.[action];
               const Icon = special?.icon ? specialActivityIcons[special.icon]
                 : action === "treat" && (special || definition.treatLabel) ? Gift : activityIcons[action];
-              return <button key={action} type="button" className="homeActivity" aria-haspopup="dialog"
+              return <button key={action} type="button" className="homeActivity" aria-haspopup={action === "play" || special?.scene?.id === "training" ? "dialog" : undefined}
                 data-help={special?.scene?.id === "training" ? "companion-training" : "companion-" + action}
-                onClick={event => { event.currentTarget.focus({ preventScroll:true }); chooseActivity(action); }}>
+                onClick={event => { event.currentTarget.focus({ preventScroll:true }); openActivity(action); }}>
                 <Icon size={19} aria-hidden="true" /><span>{companionActionLabel(definition, action)}</span>
               </button>;
             })}
-            <button type="button" className="homeActivity" data-help="companion-watch" aria-haspopup="dialog"
+            <button type="button" className="homeActivity" data-help="companion-watch"
               onClick={event => { event.currentTarget.focus({ preventScroll:true }); watchCompanion(); }}>
               <Eye size={19} aria-hidden="true" /><span>지켜보기</span>
             </button>

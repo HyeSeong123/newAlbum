@@ -26,7 +26,7 @@ export const FIRST_LOVE_CHAPTERS = [
   { id:"first-love-letter", title:"접어 둔 편지", prop:"💌" },
   { id:"first-love-farewell", title:"나루의 작별", prop:"🌙" },
 ] as const;
-const DORONGI_TRAINING = [
+export const DORONGI_TRAINING = [
   { id:"training-roofs", title:"지붕 뛰어넘기", prop:"🏯", outcome:"도롱이가 달빛 아래 기와지붕을 훌쩍 건넜어요.", line:"기왓장 한 장도 깨우지 않았소." },
   { id:"training-roll", title:"낙법 연습하기", prop:"🍃", outcome:"도롱이가 훈련장에 놓인 짚 매트 위를 데굴 굴렀어요.", line:"구르고 나니 짚 냄새가 옷자락에 배었구려." },
   { id:"training-wall", title:"담장 넘기", prop:"🧱", outcome:"도롱이가 훈련장 담을 넘어 반대편에 가볍게 내려섰어요.", line:"담 너머에 먼저 와 있었소. 언제 넘었는지 알아챘소?" },
@@ -165,7 +165,7 @@ const afterLines: Record<CompanionAction, readonly string[]> = {
   rest: ["오늘은 서두르지 말자.", "조용한 시간도 소중해.", "잠깐의 휴식도 남겨 두자."],
 };
 export function performCompanionActivity(definition: CharacterDefinition, previous: CompanionMemory,
-  action: CompanionAction, affection: number, day: string, state: { sleeping?:boolean; random?:() => number } = {}): CompanionReply {
+  action: CompanionAction, affection: number, day: string, state: { sleeping?:boolean; random?:() => number; trainingId?: string } = {}): CompanionReply {
   const activity = definition.specialActivities?.[action];
   const scene = activity?.scene;
   if (scene?.id === "bake-bread" && previous.bakery !== "filled") {
@@ -175,7 +175,7 @@ export function performCompanionActivity(definition: CharacterDefinition, previo
     return { line:"앙금 넣은 소보로부터 구워 줘!", memory:previous, authored:true };
   }
   const chapter = scene?.id === "first-love" ? (previous.storyChapter ?? 0) % FIRST_LOVE_CHAPTERS.length + 1 : undefined;
-  const training = scene?.id === "training" ? chooseDorongiTraining(previous.history, state.random ?? Math.random) : undefined;
+  const training = scene?.id === "training" ? (DORONGI_TRAINING.find(item => item.id === state.trainingId) ?? chooseDorongiTraining(previous.history, state.random ?? Math.random)) : undefined;
   const activityId = training?.id ?? scene?.id;
   const before = previous.history.filter(entry => activityId ? entry.activityId === activityId : entry.action === action).length;
   const deltas: Record<CompanionAction, number> = { walk: -1, treat: 1, pet: 0, play: -1, rest: 2 };

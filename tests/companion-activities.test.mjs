@@ -120,6 +120,10 @@ test("Dorongi chooses all seven training events, skips the last one, and preserv
   }
   const first = choose(previous, 0);
   assert.notEqual(choose(first.memory, 0).training.id, first.training.id);
+  const selected = performCompanionActivity(dorongi, previous, "pet", 44, day, { trainingId:"training-squats", random:()=>0 });
+  assert.equal(selected.training.title, "스쿼트");
+  assert.equal(selected.memory.history.at(-1).activityId, "training-squats");
+  assert.deepEqual(previous.history, [{action:"pet",day,activityId:"straighten-hat"}]);
 });
 
 test("Gomi stays guarded at low affection and affectionate at high affection", () => {

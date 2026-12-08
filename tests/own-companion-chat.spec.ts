@@ -10,7 +10,20 @@ test('bundled settings fit 320px without downloads or typing and restore focus',
   await expect(dialog).toContainText('앱에 포함');await expect(dialog).toContainText('인터넷 없이');
   await expect(dialog.locator('input,textarea,[role="progressbar"]')).toHaveCount(0);
   await expect(dialog.getByRole('button',{name:/다운로드|AI 준비하기|더 자연스러운 AI/})).toHaveCount(0);
-  await expect(dialog.getByRole('link',{name:'AI 모듈 안내'})).toHaveAttribute('href','/notices/companion-ai-NOTICE.txt');
+  const noticeButton=dialog.getByRole('button',{name:'AI 모듈 안내',exact:true});
+  await noticeButton.click();
+  const notice=page.getByRole('dialog',{name:'AI 모듈 안내',exact:true});
+  await expect(notice).toContainText('무작위 초기화');
+  expect(page.url()).toMatch(/\/$/);
+  await notice.getByRole('button',{name:'AI 반응 설정으로 돌아가기',exact:true}).click();
+  await expect(dialog).toBeVisible();await expect(noticeButton).toBeFocused();
+  await noticeButton.click();
+  if(isMobile)expect(await page.evaluate(()=>window.__gamjassakBack?.())).toBe(true);
+  else await page.keyboard.press('Escape');
+  await expect(dialog).toBeVisible();await expect(noticeButton).toBeFocused();
+  await noticeButton.click();
+  await notice.getByRole('button',{name:'AI 모듈 안내 닫기',exact:true}).click();
+  await expect(dialog).toBeVisible();
   await dialog.getByText('최근 실행 시간 보기',{exact:true}).click();await expect(dialog).toContainText('모델 준비');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   await dialog.screenshot({path:`preview-results/own-ai-settings-${test.info().project.name}.png`});
@@ -25,11 +38,17 @@ test('real bundled model produces short new lines for five actions without exter
   await page.getByRole('button',{name:'함께하기',exact:true}).click();const bubble=page.locator('#homeMessage');
   for(const name of ['함께 산책','간식 주기','쓰다듬기','함께 놀기','함께 쉬기']){
     await page.getByRole('group',{name:'친구와 함께하기'}).getByRole('button',{name,exact:true}).click();
+    if(name==='함께 놀기'){
+      const picker=page.getByRole('dialog',{name,exact:true});
+      await expect(picker).toBeVisible();
+      await picker.getByRole('button',{name:'놀이 시작',exact:true}).click();
+    }
     await expect(bubble).toHaveAttribute('data-source','on-device');await expect(bubble).toBeVisible();
     const line=await bubble.innerText();expect(Array.from(line).length).toBeGreaterThan(1);expect(Array.from(line).length).toBeLessThanOrEqual(100);
     expect(line).not.toMatch(/<think>|<\|im_|AI가 대사|다시 터치/);
-    await expect(page.getByRole('dialog',{name,exact:true}).locator('#homeMessage')).toBeVisible();
-    await closeActivity(page);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.locator('.homeDialogueSlot #homeMessage')).toBeInViewport();
+    await expect(page.locator('.homeMascot')).toBeVisible();
   }
   expect((await requestedInputs(page)).map((input:any)=>input.action)).toEqual(['walk','treat','pet','play','rest']);
   await expect(page.locator('.homeCharacterMeta')).toContainText('친밀도 95');expect(external).toEqual([]);
@@ -70,8 +89,8 @@ test('Dorongi moves a janggi piece, follows three story chapters and speaks from
   await page.getByRole('button',{name:'차를 두 칸 올리기'}).click();
   await expectVoice(/장기|차|말|한 수/);
   await expect(scene.locator('.homeJanggiBoard > :nth-child(2)')).toHaveAttribute('data-piece','chariot');
-  await scene.screenshot({path:`preview-results/own-ai-janggi-modal-${test.info().project.name}.png`});
-  await closeActivity(page);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await scene.screenshot({path:`preview-results/own-ai-janggi-inline-${test.info().project.name}.png`});
   await page.getByRole('button',{name:'첫사랑 얘기 듣기',exact:true}).click();
   await expectVoice(/개울|처음|첫 만남|그이/);
   await expect(scene).toContainText('개울가의 첫 만남');
@@ -81,7 +100,7 @@ test('Dorongi moves a janggi piece, follows three story chapters and speaks from
   await scene.getByRole('button',{name:'이어서 듣기'}).click();
   await expectVoice(/나루|작별|배웅|떠나|떠날|멀어|마지막 인사/);
   await expect(scene).toContainText('나루의 작별');
-  await closeActivity(page);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   for(const [label,meaning] of [['막걸리 따르기',/막걸리|잔|주전자|소반/],['붓글씨 쓰기',/붓|먹|획|글|종이|벗 우/]] as const){
     await page.getByRole('button',{name:label,exact:true}).click();
     if(label==='막걸리 따르기'){
@@ -90,7 +109,7 @@ test('Dorongi moves a janggi piece, follows three story chapters and speaks from
       await expect(scene.locator('.homePourTray')).toHaveAttribute('data-filled','true');
     }
     await expectVoice(meaning);
-    await closeActivity(page);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
   }
   await page.getByRole('button',{name:'지켜보기',exact:true}).click();
   await expect(bubble).toHaveAttribute('data-state','watching');
@@ -99,29 +118,33 @@ test('Dorongi moves a janggi piece, follows three story chapters and speaks from
   ]);
 });
 
-test('Dorongi shows a different training in the modal and restores the opener on Back', async ({page,isMobile}) => {
+test('Dorongi picks from seven training activities without saving on cancel', async ({page,isMobile}) => {
   await page.setViewportSize({width:320,height:650});
   await installOwnAi(page,{characterId:'apple',affection:44,worker:{}});
   await page.goto('/');
   await page.getByRole('button',{name:'함께하기',exact:true}).click();
   const opener = page.getByRole('button',{name:'훈련하기',exact:true});
-  const modal = page.getByRole('dialog',{name:/지붕 뛰어넘기|낙법 연습하기/});
-  const history = () => page.evaluate(() => JSON.parse(localStorage.getItem('gamjassak:companion:v1:apple') || 'null').history);
+  const modal = page.getByRole('dialog',{name:'훈련하기',exact:true});
+  const history = () => page.evaluate(() => JSON.parse(localStorage.getItem('gamjassak:companion:v1:apple') || 'null')?.history ?? []);
   await opener.click();
-  await expect(modal).toHaveAccessibleName('지붕 뛰어넘기');
-  await expect(modal).toContainText('기와지붕을 훌쩍');
-  await expect(modal.locator('#homeMessage')).toHaveAttribute('data-source','activity');
+  await expect(modal.getByRole('group',{name:'놀이 선택'}).getByRole('button')).toHaveCount(8);
   await expect(modal).toBeInViewport({ratio:1});
-  await expect(page.locator('.homeActivities [data-activity]')).toHaveCount(0);
-  await modal.screenshot({path:`preview-results/dorongi-training-${test.info().project.name}.png`});
+  expect(await history()).toEqual([]);
+  await modal.screenshot({path:`preview-results/dorongi-training-choices-${test.info().project.name}.png`});
   if (isMobile) expect(await page.evaluate(() => window.__gamjassakBack?.())).toBe(true);
   else await page.keyboard.press('Escape');
   await expect(modal).toHaveCount(0);
   await expect(opener).toBeFocused();
+  expect(await history()).toEqual([]);
   await opener.click();
-  await expect(modal).toHaveAccessibleName('낙법 연습하기');
-  await expect(modal).toContainText('짚 매트');
-  await closeActivity(page);
+  await modal.getByRole('button',{name:'지붕 뛰어넘기',exact:true}).click();
+  await expect(modal).toHaveCount(0);
+  await expect(page.locator('.homeInlineScene [data-activity="training-roofs"]')).toBeVisible();
+  await expect(page.locator('.homeDialogueSlot #homeMessage')).toHaveText('기왓장 한 장도 깨우지 않았소.');
+  await opener.click();
+  await modal.getByRole('button',{name:'낙법 연습하기',exact:true}).click();
+  await expect(modal).toHaveCount(0);
+  await expect(page.locator('.homeInlineScene [data-activity="training-roll"]')).toBeVisible();
   const saved = await history();
   expect(saved.map((entry:{activityId:string}) => entry.activityId)).toEqual(['training-roofs','training-roll']);
   expect(await requestedInputs(page)).toEqual([]);
@@ -136,14 +159,16 @@ test('Bosul fills and bakes one bread batch, and the batch survives reload', asy
   await open();
   await expect(page.getByRole('button',{name:/햇살/})).toHaveCount(0);
   await page.getByRole('button',{name:'구워주기',exact:true}).click();
+  await page.getByRole('button',{name:'놀이 시작',exact:true}).click();
   await expect(page.locator('#homeMessage')).toContainText('앙금부터');
-  await closeActivity(page);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.getByRole('button',{name:'고구마 앙금 넣기',exact:true}).click();
-  await expect(page.locator('[data-activity="fill-bread"]')).toContainText('반죽에 고구마 앙금');
+  await expect(page.locator('.homeInlineScene [data-activity="fill-bread"]')).toBeVisible();
   await page.reload();
   await open();
   await page.getByRole('button',{name:'구워주기',exact:true}).click();
-  await expect(page.locator('[data-activity="bake-bread"]')).toContainText('소보로가 구워졌어요');
+  await page.getByRole('button',{name:'놀이 시작',exact:true}).click();
+  await expect(page.locator('.homeInlineScene [data-activity="bake-bread"]')).toBeVisible();
   await expect(page.locator('.homeCharacterMeta')).toContainText('친밀도 44');
   expect(await requestedInputs(page)).toEqual([]);
 });
@@ -208,7 +233,8 @@ for (const width of [320, 360, 393]) {
     expect(saved).toBeTruthy();
     expect((await retry.boundingBox())!.height).toBeGreaterThanOrEqual(48);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    await page.getByRole('dialog',{name:'간식 주기'}).screenshot({path:`preview-results/own-ai-retry-${width}-${test.info().project.name}.png`});
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await page.locator('.homeDialogueSlot').screenshot({path:`preview-results/own-ai-retry-${width}-${test.info().project.name}.png`});
     await configureInference(page, {error:null});
     await retry.click();
     await expect(page.locator('#homeMessage')).toHaveText('gomi treat 새 반응 2');
@@ -303,4 +329,33 @@ test('sleep disturbance is bounded and snack keeps sleep context without penalty
   await page.getByRole('button',{name:'함께하기',exact:true}).click();await page.getByRole('button',{name:'간식 주기',exact:true}).click();
   await expect(bubble).toHaveText('gomi treat 새 반응 7');const input=(await requestedInputs(page)).at(-1);
   expect(input.sleeping).toBe(true);expect(input.action).toBe('treat');await expect(page.locator('.homeCharacterMeta')).toContainText('친밀도 92');
+});
+
+test('play picker cancels without a saved activity or inference; selection returns to the mascot',async({page})=>{
+  await installOwnAi(page,{affection:95,worker:{}});await page.goto('/');
+  await page.getByRole('button',{name:'함께하기',exact:true}).click();
+  const play=page.getByRole('button',{name:'함께 놀기',exact:true});
+  await play.click();const picker=page.getByRole('dialog',{name:'함께 놀기',exact:true});
+  await expect(picker).toBeVisible();
+  await picker.getByRole('button',{name:'함께하기 닫기',exact:true}).click();
+  expect(await requestedInputs(page)).toEqual([]);
+  expect(await page.evaluate(()=>localStorage.getItem('gamjassak:companion:v1:gomi'))).toBeNull();
+  await expect(play).toBeFocused();
+  await play.click();await picker.getByRole('button',{name:'놀이 시작',exact:true}).click();
+  await expect(picker).toHaveCount(0);
+  await expect(page.locator('.homeDialogueSlot #homeMessage')).toHaveAttribute('data-source','on-device');
+  expect((await requestedInputs(page)).map((input:any)=>input.action)).toEqual(['play']);
+});
+
+test('a missing AI notice still has an exit back to settings and home',async({page})=>{
+  await installOwnAi(page);await page.route('**/notices/companion-ai-NOTICE.txt',route=>route.fulfill({status:503,body:'unavailable'}));
+  await page.goto('/');
+  const opener=page.getByRole('button',{name:'AI 반응 설정',exact:true});await opener.click();
+  await page.getByRole('button',{name:'AI 모듈 안내',exact:true}).click();
+  const notice=page.getByRole('dialog',{name:'AI 모듈 안내',exact:true});
+  await expect(notice.getByRole('alert')).toBeVisible();
+  await notice.getByRole('button',{name:'AI 반응 설정으로 돌아가기',exact:true}).click();
+  const settings=page.getByRole('dialog',{name:'AI 반응 설정',exact:true});
+  await settings.getByRole('button',{name:'친구 만나러 가기',exact:true}).click();
+  await expect(settings).toHaveCount(0);await expect(opener).toBeFocused();
 });
