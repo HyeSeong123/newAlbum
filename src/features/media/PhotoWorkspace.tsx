@@ -6,17 +6,20 @@ import { PhotoDateNavigation } from "./PhotoDateNavigation";
 import { filterJournalMonth, mediaSummary } from "./journalModel";
 import { Calendar } from "../calendar/Calendar";
 import { AlbumFullscreenReader } from "../albums/AlbumReader";
+import { albumReadingContents } from "../albums/albumContent";
+import type { DiaryEntry } from "../diary/diaryModel";
 import { AlbumCover } from "../albums/AlbumCover";
 import { ExportModal } from "../../components/ExportModal";
 export type PhotoMode = "grid" | "calendar" | "album";
 
 export function PhotoView({
-  mode, setMode, items, allItems, activeMonth, onMonthChange, selected, onOpen,
+  mode, setMode, preferRecent, items, allItems, activeMonth, onMonthChange, selected, onOpen,
   selectionMode, selectedIds, onToggleSelection, onSelectAll, onClearSelection, onToggleSelectionMode,
-  selectedCount, commentCounts, onCreateAlbum, onDeleteSelected, albums,
+  selectedCount, commentCounts, onCreateAlbum, onDeleteSelected, albums, diaries,
   onShowAlbums, onNewAlbum, onImport, onViewMedia, onAssignRegion, scopeKey, query, onQueryChange,
 }: {
   mode: PhotoMode;
+  preferRecent: boolean;
   setMode: (mode: PhotoMode) => void;
   items: MediaItem[];
   allItems: MediaItem[];
@@ -35,6 +38,7 @@ export function PhotoView({
   onCreateAlbum: () => void;
   onDeleteSelected: () => void;
   albums: SavedAlbum[];
+  diaries: DiaryEntry[];
   onShowAlbums: () => void;
   onNewAlbum: () => void;
   onImport: () => void;
@@ -79,6 +83,7 @@ export function PhotoView({
     {mode !== "grid" && viewTabs}
     {mode === "grid" && <Library
       viewTabs={viewTabs}
+      preferRecent={preferRecent} onStartAlbum={onNewAlbum}
       items={monthItems} selected={selected} onOpen={onOpen} selectionMode={selectionMode}
       selectedIds={selectedIds} onToggleSelection={onToggleSelection} onSelectAll={onSelectAll} onClearSelection={onClearSelection}
       onToggleSelectionMode={onToggleSelectionMode} selectedCount={selectedCount}
@@ -100,7 +105,7 @@ export function PhotoView({
     </aside>}
     {mode === "calendar" && <div className="calendarTabPanel" id="photo-panel-calendar" role="tabpanel" aria-labelledby="photo-tab-calendar"><Calendar items={allItems} onOpen={onViewMedia} /></div>}
     {mode === "album" && <div id="photo-panel-album" role="tabpanel" aria-labelledby="photo-tab-album"><AlbumFullscreenReader title="모든 기록" items={items} open={true} backLabel="사진 기록" onOpen={onViewMedia} onClose={() => setMode("grid")} /></div>}
-    {quickAlbum && <AlbumFullscreenReader title={quickAlbum.title} items={quickAlbum.items} contents={quickAlbum.contents} color={quickAlbum.coverColor} open={true} backLabel="사진 기록" onOpen={onViewMedia} onClose={() => { setQuickAlbumId(null); setExportingQuickAlbum(false); }} onExport={() => setExportingQuickAlbum(true)} />}
+    {quickAlbum && <AlbumFullscreenReader title={quickAlbum.title} items={quickAlbum.items} contents={albumReadingContents(quickAlbum, diaries)} layoutSeed={quickAlbum.id} color={quickAlbum.coverColor} open={true} backLabel="사진 기록" onOpen={onViewMedia} onClose={() => { setQuickAlbumId(null); setExportingQuickAlbum(false); }} onExport={() => setExportingQuickAlbum(true)} />}
     {quickAlbum && exportingQuickAlbum && <ExportModal title={quickAlbum.title} items={quickAlbum.items} onClose={() => setExportingQuickAlbum(false)} />}
   </div>;
 }

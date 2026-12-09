@@ -45,3 +45,8 @@
 .savedAlbums .albumSort select, .savedAlbums .albumActions button { min-height: 44px; }
 .savedAlbumFooter .actionMenuTrigger { width: 44px; min-width: 44px; min-height: 44px; }
 .savedAlbums button:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+
+.albumCreated { margin-bottom: 20px; padding: 12px 16px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-soft); }
+.albumCreated p { margin: 0 0 8px; overflow-wrap: anywhere; }
+.albumCreatedActions { display: flex; flex-wrap: wrap; gap: 8px; }
+.albumCreatedActions button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); }

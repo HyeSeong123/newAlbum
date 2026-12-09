@@ -34,8 +34,8 @@ test.beforeEach(async ({ page }) => {
   });
   await page.goto('/');
   await page.locator('.navList').getByRole('button', { name: '사진 기록', exact: true }).click();
-  await expect(page.locator('.collectionCount')).toContainText('개의 기록');
-  await expect(page.locator('h1')).toHaveText('2025년 5월');
+  await expect(page.getByRole('heading', { name: '사진 기록', exact: true })).toBeVisible();
+  await expect(page.locator('.topbar.view-library .collectionCount')).toHaveText('2025년 5월');
   await page.getByRole('tab', { name: '달력', exact: true }).click();
   await showFixtureMonth(page);
 });
@@ -165,7 +165,7 @@ test('compact calendar uses photo counts without thumbnails at mobile and deskto
 
 test('calendar opens today regardless of the latest photo month', async ({ page }) => {
   await page.getByRole('tab', { name: '사진 모아보기', exact: true }).click();
-  await expect(page.locator('h1')).toHaveText('2025년 5월');
+  await expect(page.locator('.topbar.view-library .collectionCount')).toHaveText('2025년 5월');
   await page.getByRole('tab', { name: '달력', exact: true }).click();
   const today = await page.evaluate(() => {
     const now = new Date();

@@ -29,13 +29,13 @@ test('date rail groups years, counts records and switches between favorites and 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
   await rail.getByRole('button', { name: '2025년', exact: true }).click();
   await rail.getByRole('button', { name: '2025년 11월', exact: true }).click();
-  await expect(page.locator('h1')).toHaveText('2025년 11월');
+  await expect(page.locator('.topbar.view-library .collectionCount')).toHaveText('2025년 11월');
   await expect(page.locator('.mediaTile')).toHaveAttribute('data-media-id', '5');
   await rail.getByRole('button', { name: '2025년', exact: true }).click();
   await expect(rail.getByRole('button', { name: '2025년 11월', exact: true })).toBeHidden();
   await expect(page.locator('.mediaTile')).toHaveAttribute('data-media-id', '5');
   await rail.getByRole('button', { name: '즐겨찾기', exact: true }).click();
-  await expect(page.locator('h1')).toHaveText('즐겨찾기');
+  await expect(page.locator('.topbar.view-library .collectionCount')).toHaveText('즐겨찾기');
   await expect(page.locator('.mediaTile')).toHaveCount(3);
   await expect(rail.getByRole('button', { name: '즐겨찾기', exact: true })).toHaveAttribute('aria-current', 'page');
   await page.getByRole('textbox', { name: '사진과 추억 검색' }).fill('rail-5');
@@ -51,5 +51,5 @@ test('date rail groups years, counts records and switches between favorites and 
   await expect(page.locator('.mediaTile')).toHaveAttribute('data-media-id', '7');
   await rail.getByRole('button', { name: '모든 기록', exact: true }).click();
   await expect(page.locator('.mediaTile')).toHaveCount(7);
-  await expect(page.locator('h1')).toHaveText('모든 기록');
+  await expect(page.locator('.topbar.view-library .collectionCount')).toHaveText('모든 기록');
 });

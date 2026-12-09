@@ -14,7 +14,7 @@ async function fixture(page: Page) {
     Object.defineProperty(window, '__TAURI_INTERNALS__', { value: {
       convertFileSrc: (path: string) => '/' + path.split('/').pop(),
       invoke: async (command: string) => command === 'list_media' ? media : command === 'list_albums' ? [
-        { id: 1, title: '모바일 앨범', description: '', created_at: '2026-09-25', items: media.slice(0, 11) },
+        { id: 10, title: '모바일 앨범', description: '', created_at: '2026-09-25', items: media.slice(0, 11) },
       ] : [],
     } });
   });

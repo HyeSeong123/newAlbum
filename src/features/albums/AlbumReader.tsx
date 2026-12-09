@@ -4,17 +4,18 @@ import type { AlbumContent, MediaItem } from "../../types/media";
 import { AlbumWrittenPage } from "./chapter/AlbumWrittenPage";
 import { EmptyState, MediaVisual } from "../../components/MediaVisual";
 import { ActionMenu } from "../../components/ActionMenu";
-import { albumLeafLayout, isLandscapeMedia, isPortraitMedia, mediaSummary } from "../media/journalModel";
+import { albumLeafLayout, albumLeafWeight, isLandscapeMedia, isPortraitMedia, mediaSummary } from "../media/journalModel";
 import { useAlbumReader } from "./useAlbumReader";
 import { useMobileLayout } from "../../hooks/useMobileLayout";
 import { ALBUM_TURN_TIMING } from "./albumAnimation";
 import albumOpenBase from "../../assets/album-open-white-thin.png";
 import { DEFAULT_ALBUM_COLOR } from "./AlbumCover";
 
-export function AlbumFullscreenReader({ title, items, contents, color, open, onOpen, onClose, onExport, onEdit, onAddWritten, onEditWritten, canEditWritten, backLabel = "내 앨범" }: {
+export function AlbumFullscreenReader({ title, items, contents, layoutSeed, color, open, onOpen, onClose, onExport, onEdit, onAddWritten, onEditWritten, canEditWritten, backLabel = "내 앨범" }: {
   title: string;
   items: MediaItem[];
   contents?: AlbumContent[];
+  layoutSeed?: string;
   color?: string;
   open: boolean;
   onOpen: (item: MediaItem, collection?: MediaItem[]) => void;
@@ -26,11 +27,13 @@ export function AlbumFullscreenReader({ title, items, contents, color, open, onO
   canEditWritten?: (entry: AlbumContent) => boolean;
   backLabel?: string;
 }) {
-  const diaryCount = contents?.filter(entry => entry.kind === "TEXT").length ?? 0;
+  const textPages = contents?.filter(entry => entry.kind === "TEXT") ?? [];
+  const diaryCount = textPages.filter(entry => entry.id.startsWith("diary-")).length;
+  const letterCount = textPages.length - diaryCount;
   const chapterCount = contents?.filter(entry => entry.kind === "CHAPTER").length ?? 0;
   const mobile = useMobileLayout();
   const { orderedItems, pages, currentPage, singlePage, visibleSpread, turning, turningLeaves, turnPhase,
-    fullscreen, notice, drag, swipeHandlers, jumpToPage, turnPage, toggleFullscreen } = useAlbumReader(items, open, onClose, contents);
+    fullscreen, notice, drag, swipeHandlers, jumpToPage, turnPage, toggleFullscreen } = useAlbumReader(items, open, onClose, contents, layoutSeed);
 
   if (!open) return null;
   const pageUnit = singlePage ? "페이지" : "펼침";
@@ -46,8 +49,8 @@ export function AlbumFullscreenReader({ title, items, contents, color, open, onO
       <div className="albumJournalStart"><button className="albumJournalBack" onClick={onClose} title="닫기"><ChevronLeft size={22} />{backLabel}</button>
       </div>
       <div className="albumJournalHeading"><h2>{title}</h2><span>{[
-        orderedItems.length ? mediaSummary(orderedItems) : "", diaryCount ? `편지 ${diaryCount}편` : "", chapterCount ? `챕터 ${chapterCount}개` : "",
-      ].filter(Boolean).join(" · ") || "기록 없음"}{!singlePage && orderedItems.length > 0 && " · 세로 4장 / 가로 2장"}</span></div>
+        orderedItems.length ? mediaSummary(orderedItems) : "", letterCount ? `편지 ${letterCount}편` : "", diaryCount ? `일기 ${diaryCount}편` : "", chapterCount ? `챕터 ${chapterCount}개` : "",
+      ].filter(Boolean).join(" · ") || "기록 없음"}{!layoutSeed && !singlePage && orderedItems.length > 0 && " · 세로 4장 / 가로 2장"}</span></div>
       <div className="albumJournalTools">
         {!singlePage && onEdit && <button className="albumJournalEdit" onClick={onEdit} aria-label="앨범 수정" title="앨범 수정"><Pencil size={18} /><span>앨범 수정</span></button>}
         {!mobile && !singlePage && <button onClick={() => void toggleFullscreen()} disabled={!document.fullscreenEnabled} aria-pressed={fullscreen} title={fullscreen ? "전체화면 종료" : "전체화면"}>{fullscreen ? <Minimize size={18} /> : <Maximize size={18} />}<span>{fullscreen ? "전체화면 종료" : "전체화면"}</span></button>}
@@ -79,7 +82,7 @@ export function AlbumFullscreenReader({ title, items, contents, color, open, onO
             const portrait = entries.length === 1 && isPortraitMedia(entries[0]);
             const landscape = entries.length > 0 && entries.every(isLandscapeMedia);
             return <section key={side} className={`albumPaper ${side}${entries.length === 1 ? " single-photo" : ""}${portrait ? " portrait-photo" : ""}${landscape ? " landscape-page" : ""}`}>
-              {written ? <div className="albumPhotoEntry" data-side={side}><AlbumWrittenPage page={written} onEdit={onEditWritten && (!canEditWritten || canEditWritten(written)) && !turning ? () => onEditWritten(written) : undefined} /></div> : <div className={`albumPageImages albumLeafLayout layout-${albumLeafLayout(entries)}`}>{entries.map((item, index) => <AlbumPagePhoto key={item.id} item={item} index={sideIndex * 4 + index} side={side} turning={Boolean(turning)} onOpen={() => onOpen(item, orderedItems)} />)}</div>}
+              {written ? <div className="albumPhotoEntry" data-side={side}><AlbumWrittenPage page={written} onEdit={onEditWritten && (!canEditWritten || canEditWritten(written)) && !turning ? () => onEditWritten(written) : undefined} /></div> : <div className={`albumPageImages albumLeafLayout layout-${albumLeafLayout(entries)}`} data-weight={albumLeafWeight(entries, layoutSeed)} data-count={entries.length}>{entries.map((item, index) => <AlbumPagePhoto key={item.id} item={item} index={sideIndex * 4 + index} side={side} turning={Boolean(turning)} onOpen={() => onOpen(item, orderedItems)} />)}</div>}
               <span className="albumPageNumber">{String(currentPage * (singlePage ? 1 : 2) + sideIndex + 1).padStart(2, "0")}</span>
             </section>;
           })}
@@ -87,8 +90,8 @@ export function AlbumFullscreenReader({ title, items, contents, color, open, onO
           {turning && turningLeaves && <div className={`albumTurnLayer ${turning}`} aria-hidden="true" inert>
             <span className="albumTurnShadow" />
             <div className="albumTurningSheet">
-              <AlbumTurningFace face="front" side={singlePage || turning === "prev" ? "left" : "right"} items={turningLeaves.front} page={turningLeaves.frontPage} />
-              <AlbumTurningFace face="back" side={singlePage || turning === "next" ? "left" : "right"} items={turningLeaves.back} page={turningLeaves.backPage} />
+              <AlbumTurningFace face="front" side={singlePage || turning === "prev" ? "left" : "right"} items={turningLeaves.front} page={turningLeaves.frontPage} layoutSeed={layoutSeed} />
+              <AlbumTurningFace face="back" side={singlePage || turning === "next" ? "left" : "right"} items={turningLeaves.back} page={turningLeaves.backPage} layoutSeed={layoutSeed} />
             </div>
           </div>}
         </div>
@@ -116,10 +119,10 @@ function AlbumPagePhoto({ item, index, side, turning, onOpen }: { item: MediaIte
   </figure>;
 }
 
-function AlbumTurningFace({ face, side, items, page }: { face: "front" | "back"; side: "left" | "right"; items: MediaItem[]; page?: AlbumContent }) {
+function AlbumTurningFace({ face, side, items, page, layoutSeed }: { face: "front" | "back"; side: "left" | "right"; items: MediaItem[]; page?: AlbumContent; layoutSeed?: string }) {
   return <div className={`albumTurnFace ${face} ${side}${items.length > 0 && items.every(isLandscapeMedia) ? " landscape-page" : ""}`}>
     {page ? <div className="albumTurnImages albumLeafLayout layout-single"><AlbumWrittenPage page={page} /></div> :
-    <div className={`albumTurnImages albumLeafLayout layout-${albumLeafLayout(items)}`}>
+    <div className={`albumTurnImages albumLeafLayout layout-${albumLeafLayout(items)}`} data-weight={albumLeafWeight(items, layoutSeed)} data-count={items.length}>
       {items.map(item => <figure key={item.id} className="albumTurnPrint" data-turn-media-id={item.id}>
         <div className="albumTurnPhoto"><AlbumPhotoVisual item={item} /></div>
         <AlbumPhotoCaption item={item} className="albumTurnCaption" />
@@ -136,7 +139,7 @@ function AlbumPhotoVisual({ item }: { item: MediaItem }) {
 }
 
 function AlbumPhotoCaption({ item, className }: { item: MediaItem; className: string }) {
-  const caption = item.title?.trim();
+  const caption = item.title?.trim() || item.fileName;
   const date = item.takenAt?.slice(0, 10);
   return caption || date ? <figcaption className={className}>
     {caption && <p title={caption}>{caption}</p>}

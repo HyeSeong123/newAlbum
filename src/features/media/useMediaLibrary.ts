@@ -11,6 +11,7 @@ import { addCalendarRegistrations } from "../calendar/calendarRegistrationStore"
 
 type LibraryState = { items: MediaItem[]; albums: SavedAlbum[]; loaded: boolean };
 export type MediaImportOptions = { kind: "files" | "folder"; album?: { title: string; color: string }; region?: { code: string; district: string }; calendar?: CalendarRegistrationOptions };
+export type MediaImportResult = { added: number; albumId?: string };
 
 export function useMediaLibrary() {
   const desktop = api.isTauriRuntime();
@@ -145,13 +146,13 @@ export function useMediaLibrary() {
   }
 
   async function finishImportedAlbum(added: MediaItem[], album?: MediaImportOptions["album"], calendar?: CalendarRegistrationOptions) {
-    if (!album) return false;
-    if (!added.length) return false;
+    if (!album || !added.length) return;
     importPhase("album");
-    try { await createAlbum(album.title.trim(), album.color, added, calendar); return true; } catch { setError("사진은 등록했지만 앨범을 만들지 못했습니다. 다시 앨범을 만들어 주세요."); return false; }
+    try { return await createAlbum(album.title.trim(), album.color, added, calendar); }
+    catch { setError("사진은 등록했지만 앨범을 만들지 못했습니다. 다시 앨범을 만들어 주세요."); }
   }
 
-  async function finishImportedMedia(added: MediaItem[], options?: MediaImportOptions) {
+  async function finishImportedMedia(added: MediaItem[], options?: MediaImportOptions): Promise<MediaImportResult> {
     const located = added.filter(item => item.fileType === "image" || item.fileType === "video");
     if (located.length && options?.region) {
       importPhase("region");
@@ -160,25 +161,24 @@ export function useMediaLibrary() {
     }
     const latest = new Map(current.current.items.map(item => [item.id, item]));
     const imported = added.map(item => latest.get(item.id) ?? item);
-    if (options?.album) return finishImportedAlbum(imported, options.album, options.calendar);
+    if (options?.album) return { added: imported.length, albumId: await finishImportedAlbum(imported, options.album, options.calendar) };
     if (imported.length && options?.calendar) {
       importPhase("calendar");
       try { addCalendarRegistrations(createCalendarRegistrations(imported, options.calendar, "사진·영상 기록", "#DCE5CA")); }
       catch (cause) { setError(`사진과 영상은 가져왔지만 달력에 등록하지 못했습니다. ${cause instanceof Error ? cause.message : "저장 공간을 확인해 주세요."}`); }
     }
-    return false;
+    return { added: imported.length };
   }
 
   async function requestImport(options: MediaImportOptions) {
-    if (locked.current) return false;
+    if (locked.current) return;
     if (desktop) {
-      if (!beginImport(options.kind, "selecting")) return false;
+      if (!beginImport(options.kind, "selecting")) return;
       try { return await finishImportedMedia(await register(options.kind), options); }
       finally { endImport(); }
     }
     pendingImport.current = options;
     (options.kind === "files" ? fileInput : folderInput).current?.click();
-    return false;
   }
 
   async function completeImport(files: FileList | null, kind: "files" | "folder") {
@@ -186,7 +186,7 @@ export function useMediaLibrary() {
     const selected = Array.from(files ?? []);
     const options = pendingImport.current;
     pendingImport.current = null;
-    if (!selected.length || !beginImport(kind, "registering")) return false;
+    if (!selected.length || !beginImport(kind, "registering")) return;
     try {
       const added = await handleFiles(selected);
       return await finishImportedMedia(added, options?.kind === kind ? options : undefined);
@@ -318,7 +318,7 @@ export function useMediaLibrary() {
   }
 
   async function createAlbum(title: string, coverColor: string, items: MediaItem[], calendar?: CalendarRegistrationOptions) {
-    await write.current("albums", async () => {
+    return write.current("albums", async () => {
       let albumId: string;
       if (desktop) {
         albumId = String(await api.createAlbumFromMedia(title, items.map((item) => item.id), coverColor));
@@ -335,6 +335,7 @@ export function useMediaLibrary() {
         try { addCalendarRegistrations(createCalendarRegistrations(items, calendar, title, coverColor, albumId)); }
         catch (cause) { setError(`앨범은 만들었지만 달력에 등록하지 못했습니다. ${cause instanceof Error ? cause.message : "저장 공간을 확인해 주세요."}`); }
       }
+      return albumId;
     });
   }
 

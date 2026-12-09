@@ -33,7 +33,7 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     const media = Array.from({ length: 6 }, (_, i) => ({ id:i + 1, file_path:`C:/chapter-photo-${i + 1}.jpg`, file_type:'image',
       taken_at:'2026-05-15', width:900, height:600, size_bytes:10, title:`사진 ${i + 1}`, rating:0, comment:'기존 기록', favorite:false }));
-    const read = () => JSON.parse(localStorage.getItem('album-content-test') || 'null') || { id:1, title:'제주 여행', description:'', cover_color:'#D8DDCB', created_at:'2026-05-15', items:media };
+    const read = () => JSON.parse(localStorage.getItem('album-content-test') || 'null') || { id:3, title:'제주 여행', description:'', cover_color:'#D8DDCB', created_at:'2026-05-15', items:media };
     Object.defineProperty(window, '__TAURI_INTERNALS__', { value: {
       convertFileSrc: (path: string) => '/' + path.split('/').pop(),
       invoke: async (command: string, args: Record<string, any>) => {
@@ -128,7 +128,7 @@ test('mobile pages keep photo, chapter and text leaves in sequence without an em
     const media = Array.from({ length: 3 }, (_, i) => ({ id: i + 1, file_path: `C:/chapter-photo-${i + 1}.jpg`, file_type: 'image',
       taken_at: '2026-05-15', width: 900, height: 600, title: `사진 ${i + 1}`, rating: 0, comment: '', favorite: false }));
     const photo = (id: number) => ({ id: `photo-${id}`, kind: 'PHOTO', media_id: id, title: '', body: '', display_duration: 5, transition_type: 'fade', comment_visible: true });
-    localStorage.setItem('album-content-test', JSON.stringify({ id: 1, title: '제주 여행', description: '', created_at: '2026-05-15', items: media,
+    localStorage.setItem('album-content-test', JSON.stringify({ id: 3, title: '제주 여행', description: '', created_at: '2026-05-15', items: media,
       contents: [photo(1), { ...photo(0), id: 'chapter', kind: 'CHAPTER', title: '둘째 날', body: '아침 바다' }, photo(2), photo(3),
         { ...photo(0), id: 'text', kind: 'TEXT', title: '여행 기록', body: '함께 걸었던 날' }] }));
   });

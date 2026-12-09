@@ -48,6 +48,8 @@ export function MediaImportModal({ onClose, onImport }: { onClose: () => void; o
               <input type="radio" data-help={method.value === "files" ? "import-files" : "import-folder"} name="importMethod" value={method.value} checked={kind === method.value} onChange={() => setKind(method.value)} /><method.Icon size={21} aria-hidden="true" /><span><strong>{method.label}</strong></span>
             </label>)}
           </fieldset>
+          <label className="mediaImportAlbumToggle"><input type="checkbox" checked={makeAlbum} onChange={event => setMakeAlbum(event.target.checked)} /><span><strong>가져오면서 앨범 만들기</strong><small>사진을 책처럼 넘겨 보고, 나중에 일기도 담을 수 있어요.</small></span></label>
+          {makeAlbum && <div className="mediaImportAlbumFields"><label className="albumTitleField">앨범 제목<input required maxLength={80} value={title} placeholder="예: 우리가 함께한 봄" onChange={event => setTitle(event.target.value)} /></label><AlbumColorPicker value={color} onChange={setColor} items={[]} title={title.trim() || "나의 추억"} /></div>}
           <fieldset className="mediaImportRegion"><legend>촬영 지역 <span>선택 사항</span></legend>
             <p>새로 가져오는 기록에 같은 지역을 지정해요. 선택하지 않으면 사진의 촬영 위치를 사용해요.</p>
             <div className="mediaImportRegionFields">
@@ -60,8 +62,6 @@ export function MediaImportModal({ onClose, onImport }: { onClose: () => void; o
               </select></label>
             </div>
           </fieldset>
-          <label className="mediaImportAlbumToggle"><input type="checkbox" checked={makeAlbum} onChange={event => setMakeAlbum(event.target.checked)} /><span><strong>가져오면서 앨범 만들기</strong><small>새로 가져온 사진과 영상을 한 권에 담아요.</small></span></label>
-          {makeAlbum && <div className="mediaImportAlbumFields"><label className="albumTitleField">앨범 제목<input required maxLength={80} value={title} placeholder="예: 우리가 함께한 봄" onChange={event => setTitle(event.target.value)} /></label><AlbumColorPicker value={color} onChange={setColor} items={[]} title={title.trim() || "나의 추억"} /></div>}
           <CalendarRegistrationFields value={calendar} onChange={setCalendar} title={makeAlbum ? title : "사진·영상 기록"} />
           {error && <p role="alert">{error}</p>}
         </fieldset>

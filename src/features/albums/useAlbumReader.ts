@@ -7,7 +7,7 @@ import { ALBUM_TURN_TIMING } from "./albumAnimation";
 
 const SINGLE_PAGE_QUERY = "(max-width: 760px), (max-width: 1000px) and (max-height: 520px)";
 
-export function useAlbumReader(items: MediaItem[], open: boolean, onClose: () => void, contents?: AlbumContent[]) {
+export function useAlbumReader(items: MediaItem[], open: boolean, onClose: () => void, contents?: AlbumContent[], layoutSeed?: string) {
   const [singlePage, setSinglePage] = useState(() => window.matchMedia(SINGLE_PAGE_QUERY).matches);
   // Keep a leaf position so a viewport change preserves the page being read.
   const [leafIndex, setLeafIndex] = useState(0);
@@ -25,7 +25,7 @@ export function useAlbumReader(items: MediaItem[], open: boolean, onClose: () =>
   const albumItems = useMemo(() => uniqueAlbumItems(items), [items]);
   const mediaOrderKey = useMemo(() => JSON.stringify(albumItems.map((item) => item.id)), [albumItems]);
   const orderedItems = albumItems;
-  const spreads = useMemo(() => makeBookSpreads(orderedItems, contents), [orderedItems, contents]);
+  const spreads = useMemo(() => makeBookSpreads(orderedItems, contents, layoutSeed), [orderedItems, contents, layoutSeed]);
   const pages = useMemo(() => singlePage ? singleBookPages(spreads) : spreads, [singlePage, spreads]);
   const pageLayoutKey = JSON.stringify(spreads.map(({ left, right, leftPage, rightPage }) => [left.map(item => item.id), right.map(item => item.id), leftPage?.id, rightPage?.id]));
   const leavesPerView = singlePage ? 1 : 2;

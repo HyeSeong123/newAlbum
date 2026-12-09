@@ -78,10 +78,10 @@ test('month navigation and album shortcuts keep their own scope', async ({ page 
   });
   await page.goto('/');
   await page.locator('.navList').getByRole('button', { name: '사진 기록', exact: true }).click();
-  await expect(page.locator('h1')).toHaveText('2026년 9월');
+  await expect(page.locator('.topbar.view-library .collectionCount')).toHaveText('2026년 9월');
   await expect(page.locator('.mediaTile')).toHaveCount(1);
   await page.getByRole('button', { name: '2026년 5월', exact: true }).click();
-  await expect(page.locator('h1')).toHaveText('2026년 5월');
+  await expect(page.locator('.topbar.view-library .collectionCount')).toHaveText('2026년 5월');
   await expect(page.locator('.mediaTile')).toHaveAttribute('data-media-id', '2');
   await page.getByRole('button', { name: '날짜 없음', exact: true }).click();
   await expect(page.locator('.mediaTile')).toHaveAttribute('data-media-id', '3');

@@ -1,4 +1,5 @@
 import type { AlbumContent, MediaItem, SavedAlbum } from "../../types/media";
+import type { DiaryEntry } from "../diary/diaryModel";
 import { makeAlbumSpreads } from "../media/journalModel";
 
 export function albumContents(album: Pick<SavedAlbum, "items" | "contents">): AlbumContent[] {
@@ -9,6 +10,15 @@ export function albumContents(album: Pick<SavedAlbum, "items" | "contents">): Al
     id: `media-${item.id}-${index}`, kind: item.fileType === "image" ? "PHOTO" : item.fileType === "video" ? "VIDEO" : "AUDIO",
     mediaId: item.id, title: "", body: "", displayDuration: 5, transitionType: "fade", commentVisible: true,
   }));
+}
+
+export function albumReadingContents(album: SavedAlbum, diaries: DiaryEntry[]): AlbumContent[] {
+  const linked = diaries.filter(diary => diary.album_id === Number(album.id));
+  return [...albumContents(album), ...linked.map((diary): AlbumContent => ({
+    id: `diary-${diary.id}`, kind: "TEXT", title: `${diary.date} · ${diary.title}`,
+    body: `${diary.mood} · ${diary.weather}\n\n${diary.body}`, displayDuration: 5,
+    transitionType: "fade", commentVisible: true,
+  }))];
 }
 
 export function writtenPage(kind: "CHAPTER" | "TEXT"): AlbumContent {
@@ -40,13 +50,13 @@ export function singleBookPages(spreads: BookSpread[]): BookSpread[] {
   }));
 }
 
-export function makeBookSpreads(items: MediaItem[], contents?: AlbumContent[]): BookSpread[] {
-  if (!contents?.some(entry => entry.kind === "CHAPTER" || entry.kind === "TEXT")) return makeAlbumSpreads(items);
+export function makeBookSpreads(items: MediaItem[], contents?: AlbumContent[], layoutSeed?: string): BookSpread[] {
+  if (!contents?.some(entry => entry.kind === "CHAPTER" || entry.kind === "TEXT")) return makeAlbumSpreads(items, layoutSeed);
   const byId = new Map(items.map(item => [item.id, item]));
   const leaves: { items: MediaItem[]; page?: AlbumContent }[] = [];
   let section: MediaItem[] = [];
   const flush = () => {
-    for (const spread of makeAlbumSpreads(section)) {
+    for (const spread of makeAlbumSpreads(section, layoutSeed)) {
       if (spread.left.length) leaves.push({ items: spread.left });
       if (spread.right.length) leaves.push({ items: spread.right });
     }

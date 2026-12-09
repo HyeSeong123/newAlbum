@@ -22,7 +22,8 @@ test.beforeEach(async ({ page }) => {
     Object.defineProperty(window, '__TAURI_INTERNALS__', { value: {
       convertFileSrc: (path: string) => `/${path.split('/').pop()}`,
       invoke: async (command: string) => command === 'list_media' ? media : command === 'list_albums' ? [{
-        id: 1, title: '책장 넘김', description: '', created_at: '2026-09-25', items: media,
+        // Full two-print leaves keep the book-turn geometry assertions comparable.
+        id: 58, title: '책장 넘김', description: '', created_at: '2026-09-25', items: media,
       }] : [],
     } });
   });

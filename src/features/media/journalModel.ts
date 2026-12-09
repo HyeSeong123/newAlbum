@@ -85,7 +85,20 @@ export function uniqueAlbumItems(items: MediaItem[]): MediaItem[] {
   });
 }
 
-export function makeAlbumSpreads(items: MediaItem[]): { left: MediaItem[]; right: MediaItem[] }[] {
+function albumLayoutHash(seed: string, mediaId: string): number {
+  let hash = 2166136261;
+  for (const character of `${seed}:${mediaId}`) hash = Math.imul(hash ^ character.charCodeAt(0), 16777619);
+  // Mix the upper and lower bits so adjacent numeric media IDs vary independently.
+  hash = Math.imul(hash ^ (hash >>> 16), 0x85ebca6b);
+  return (hash ^ (hash >>> 13)) >>> 0;
+}
+
+export function albumLeafWeight(items: MediaItem[], seed?: string): "first" | "last" | undefined {
+  if (!seed || items.length < 2 || items.some(item => item.fileType !== "image")) return;
+  return (albumLayoutHash(seed, items[0].id) >>> 6) % 2 ? "first" : "last";
+}
+
+export function makeAlbumSpreads(items: MediaItem[], layoutSeed?: string): { left: MediaItem[]; right: MediaItem[] }[] {
   // Collect matching ratios even when portrait and landscape records alternate.
   // Only the reader's presentation changes; saved membership/order is untouched.
   const groups = [false, true].map((portrait) => items
@@ -97,8 +110,14 @@ export function makeAlbumSpreads(items: MediaItem[]): { left: MediaItem[]; right
     const first = groups[0][offsets[0]]?.index ?? Infinity;
     const second = groups[1][offsets[1]]?.index ?? Infinity;
     const group = second < first ? 1 : 0;
-    const capacity = group === 1 ? 4 : 2;
-    const leaf = groups[group].slice(offsets[group], offsets[group] + capacity).map(({ item }) => item);
+    const max = group === 1 ? 4 : 2;
+    const entries = groups[group].slice(offsets[group], offsets[group] + max);
+    // Leave short groups intact. In longer runs, give some photos more room.
+    const canVary = layoutSeed && groups[group].length - offsets[group] > max
+      && entries.every(({ item }) => item.fileType === "image" && (group === 1 || isLandscapeMedia(item)));
+    const min = group === 1 ? 2 : 1;
+    const count = canVary ? min + (albumLayoutHash(layoutSeed, entries[0].item.id) >>> 12) % (max - min + 1) : max;
+    const leaf = entries.slice(0, count).map(({ item }) => item);
     offsets[group] += leaf.length;
     return leaf;
   }

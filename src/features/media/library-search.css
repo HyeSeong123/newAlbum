@@ -38,7 +38,7 @@
 .librarySearchPanel .filterPanel { margin: 0; padding: 15px 0 0; border: 0; border-top: 1px solid var(--border); border-radius: 0; background: transparent; }
 .libraryResultsBar { justify-content: space-between; flex-wrap: wrap; margin-top: 16px; padding: 0 2px 12px; border-bottom: 1px solid var(--border); }
 .libraryResultsBar strong { font-size: 13px; font-weight: 650; }
-.libraryResultsBar button { margin-left: auto; }
+.libraryResultsBar > :is(.startAlbumAction, .selectionToggle):first-of-type { margin-left: auto; }
 .libraryView .selectionDock { flex-wrap: wrap; padding: 12px; border-radius: 8px; background: var(--surface-soft); }
 .libraryView .selectionDock > button { min-height: 36px; padding: 0 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); }
 
@@ -58,12 +58,24 @@
 .photoWorkspace .showAllAlbums { min-height: 44px; border-radius: var(--control-radius, 6px); }
 .photoWorkspace .monthRail button { min-width: 44px; }
 @media (max-width: 760px) {
-  .librarySearchPanel { padding: 16px; }
-  .librarySearchHead > div:first-child { flex-wrap: wrap; }
+  .librarySearchPanel { gap: 8px; padding: 10px 12px; }
+  .librarySearchPanel #libraryFilters > .takenDateFilter { margin: 0 0 10px; padding: 0; border: 0; background: transparent; }
+  .librarySearchBasics { gap: 8px; }
+  .librarySearchActions { gap: 4px; }
+  .librarySearchActions button { min-width: 44px; padding-inline: 8px; font-size: 13px; }
+  .libraryResetLabel { display: none; }
+  .libraryView .libraryResultsBar { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px; }
+  .libraryView .libraryResultsBar button { min-width: 44px; margin-left: 0; padding-inline: 8px; font-size: 13px; }
+  .libraryResultsBar > .selectionToggle { grid-column: 3; }
   .librarySearchBasics .libraryKeywordSearch,
   .librarySearchBasics .takenDateFilter { flex-basis: 100%; }
   .librarySearchBasics .sortControl { margin-left: 0; }
   .librarySearchBasics .takenDateControls label { flex: 1 1 110px; }
   .librarySearchBasics .takenDateControls input { width: 100%; }
   .app.largeLayout .librarySearchBasics .takenDateControls label { flex-basis: 100%; }
+}
+
+@media (max-width: 340px) {
+  .librarySearchPanel #libraryFilters .takenDateControls label { flex-basis: 100%; }
+  .librarySearchPanel #libraryFilters .takenDateSeparator { display: none; }
 }

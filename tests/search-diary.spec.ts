@@ -30,7 +30,8 @@ test.beforeEach(async ({ page }) => {
   await page.locator('.navList').getByRole('button', { name: '사진 기록', exact: true }).click();
 });
 
-test('date search crosses months, combines with text and favorites, validates and resets', async ({ page }) => {
+test('date search crosses months, combines with text and favorites, validates and resets', async ({ page, isMobile }) => {
+  if (isMobile) await page.getByRole('button', { name: '필터', exact: true }).click();
   const start = page.getByLabel('촬영 시작일');
   const end = page.getByLabel('촬영 종료일');
   await start.fill('2026-06-01');
@@ -43,7 +44,7 @@ test('date search crosses months, combines with text and favorites, validates an
   await expect(page.locator('.mediaTile')).toHaveCount(1);
   await page.getByRole('button', { name: '검색 지우기' }).click();
   await expect(page.locator('.mediaTile')).toHaveCount(2);
-  await page.getByRole('button', { name: '필터', exact: true }).click();
+  if (!isMobile) await page.getByRole('button', { name: '필터', exact: true }).click();
   await page.getByLabel('즐겨찾기만', { exact: true }).check();
   await expect(page.locator('.mediaTile')).toHaveCount(1);
   await page.getByRole('button', { name: '초기화', exact: true }).click();

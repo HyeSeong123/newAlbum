@@ -2,7 +2,7 @@ import { AnalysisActivity } from './components/AnalysisActivity';
 import { GalleryCheckScreen } from './components/GalleryCheckScreen';
 import type { PersonAnalysisProgress } from './features/people/PeopleView';
 import { PhotoView, type PhotoMode } from "./features/media/PhotoWorkspace";
-import { useMediaLibrary } from "./features/media/useMediaLibrary";
+import { useMediaLibrary, type MediaImportResult } from "./features/media/useMediaLibrary";
 import { useMediaViewer } from "./features/media/useMediaViewer";
 import { useMediaSelection } from "./features/media/useMediaSelection";
 import { useMediaCommentCounts } from "./features/media/useMediaComments";
@@ -103,6 +103,9 @@ export function App() {
   const commentCounts = useMediaCommentCounts(items);
   const [albumDraftItems, setAlbumDraftItems] = useState<MediaItem[] | null>(null);
   const [albumDraftTitle, setAlbumDraftTitle] = useState("");
+  const [createdAlbumId, setCreatedAlbumId] = useState<string>();
+  const [diaryAlbumId, setDiaryAlbumId] = useState<number>();
+  const [photoImportVersion, setPhotoImportVersion] = useState(0);
   const [query, setQuery] = useState("");
   const [selectionNotice, setSelectionNotice] = useState("");
   const [firstRunOpen, setFirstRunOpen] = useState(false);
@@ -134,9 +137,7 @@ export function App() {
   const selectedCount = selectedIds.size;
   const activeMonth = useMemo(() => resolveJournalMonth(selectedMonth, items), [selectedMonth, items]);
   const monthItems = useMemo(() => filterJournalMonth(filtered, activeMonth), [filtered, activeMonth]);
-  const topbarTitle = activeView === "Library" && photoMode === "grid"
-    ? journalMonthTitle(activeMonth)
-    : viewLabels[activeView];
+  const topbarTitle = viewLabels[activeView];
   const topbarCount = activeView === "Home" ? "오늘도 반가워요" : activeView === "Characters" ? "" : activeView === "Albums" ? `${savedAlbums.length}개의 앨범` : activeView === "Diary" ? `${diary.entries.length}편의 일기` : `${items.length}개의 기록`;
 
   async function clearAllRegisteredMedia() {
@@ -169,6 +170,7 @@ export function App() {
       return;
     }
     setActiveView(view); setPhotoMode("grid"); setMemorySection("rediscover"); setQuery("");
+    setCreatedAlbumId(undefined); setDiaryAlbumId(undefined); setPhotoImportVersion(0);
     selection.reset(); setSelectionNotice("");
     if (view === "Home" || view === "Characters") void characters.refresh();
   }
@@ -176,9 +178,34 @@ export function App() {
   useAndroidBack(activeView === "Home", Boolean(importing), () => navigate("Home"));
 
   function startAlbum() {
-    navigate("Library"); setPhotoMode("grid"); setSelectedMonth("all"); selection.reset(true);
+    if (activeView !== "Library" || !items.length) setSelectedMonth("all");
+    navigate("Library"); setPhotoMode("grid"); selection.reset(true);
     setSelectionNotice(items.length ? "앨범에 담을 사진과 영상을 선택해 주세요." : "먼저 사진과 영상을 가져온 뒤 앨범에 담을 기록을 선택해 주세요.");
     if (!items.length) setImportOpen(true);
+  }
+
+  function showCreatedAlbum(albumId: string) {
+    navigate("Albums");
+    setCreatedAlbumId(albumId);
+    selection.reset();
+  }
+
+  function showImportedPhotos(result?: MediaImportResult) {
+    if (result?.albumId) {
+      showCreatedAlbum(result.albumId);
+    } else if (result?.added) {
+      navigate("Library");
+      setPhotoMode("grid");
+      setQuery("");
+      setSelectedMonth("all");
+      setPhotoImportVersion(version => version + 1);
+      window.scrollTo(0, 0);
+    }
+  }
+
+  function writeAlbumDiary(albumId: number) {
+    navigate("Diary");
+    setDiaryAlbumId(albumId);
   }
 
   async function deleteSelectedItems() {
@@ -200,10 +227,7 @@ export function App() {
   async function createAlbumFromSelectedItems(title: string, coverColor: string, calendar?: CalendarRegistrationOptions) {
     const albumItems = albumDraftItems ?? [];
     if (!albumItems.length || !title.trim()) return;
-    await library.createAlbum(title.trim(), coverColor, albumItems, calendar);
-    navigate("Albums");
-    setSelectionNotice(`'${title.trim()}' 앨범에 ${albumItems.length}개 항목을 담았습니다.`);
-    selection.reset();
+    showCreatedAlbum(await library.createAlbum(title.trim(), coverColor, albumItems, calendar));
   }
 
   return (
@@ -242,7 +266,7 @@ export function App() {
         <header className={`topbar view-${activeView.toLowerCase()}`}>
           <div className="collectionHeading">
             <h1 aria-label={viewLabels[activeView]}>{topbarTitle}</h1>
-            <span className="collectionCount">{topbarCount}</span>
+            <span className="collectionCount">{activeView === "Library" && photoMode === "grid" ? journalMonthTitle(activeMonth) : topbarCount}</span>
           </div>
           <div className="toolbar">
             {activeView !== "Home" && activeView !== "Characters" && activeView !== "Settings" && !(activeView === "Library" && photoMode === "grid") && !(activeView === "Memories" && memorySection === "map") && <label className="searchBox">
@@ -254,7 +278,7 @@ export function App() {
               <button className="primary" aria-label={importing ? "사진과 영상을 가져오는 중" : activeView === "Albums" ? "새 앨범 만들기" : "사진·영상 가져오기"} onClick={activeView === "Albums" ? startAlbum : () => setImportOpen(true)} disabled={Boolean(importing)}>
                 {importing ? <LoaderCircle className="spinIcon" size={18} /> : <Plus size={18} />}
                 <span className="primaryActionLabel">{importing ? "사진과 영상을 가져오는 중" : activeView === "Albums" ? "새 앨범 만들기" : "사진·영상 가져오기"}</span>
-                <span className="primaryActionShort" aria-hidden="true">{importing ? "가져오는 중" : activeView === "Albums" ? "새 앨범" : "가져오기"}</span>
+                <span className="primaryActionShort" aria-hidden="true">{importing ? "가져오는 중" : activeView === "Albums" ? "새 앨범" : "사진 가져오기"}</span>
               </button>
               {importing && (
                 <div className="importStatus" role="status" aria-live="polite">
@@ -263,18 +287,21 @@ export function App() {
                 </div>
               )}
             </div>}
-            <input ref={fileInput} type="file" accept={MEDIA_FILE_ACCEPT} multiple onChange={(event: ChangeEvent<HTMLInputElement>) => { void library.completeImport(event.target.files, "files").then(created => { if (created) navigate("Albums"); }); event.currentTarget.value = ""; }} hidden />
+            <input ref={fileInput} type="file" accept={MEDIA_FILE_ACCEPT} multiple onChange={(event: ChangeEvent<HTMLInputElement>) => { void library.completeImport(event.target.files, "files").then(showImportedPhotos); event.currentTarget.value = ""; }} hidden />
             <input
               ref={folderInput}
               type="file"
               multiple
-              onChange={(event: ChangeEvent<HTMLInputElement>) => { void library.completeImport(event.target.files, "folder").then(created => { if (created) navigate("Albums"); }); event.currentTarget.value = ""; }}
+              onChange={(event: ChangeEvent<HTMLInputElement>) => { void library.completeImport(event.target.files, "folder").then(showImportedPhotos); event.currentTarget.value = ""; }}
               hidden
               {...({ webkitdirectory: "" } as Record<string, string>)}
             />
           </div>
         </header>
 
+        {library.error && <p className="selectionNotice" role="alert">{library.error}</p>}
+        {library.importNotice && !library.error && activeView === "Library" && <p className="selectionNotice" role="status">{library.importNotice}</p>}
+        {selectionNotice && <p className="selectionNotice" role="status">{selectionNotice}</p>}
         <section className="contentGrid">
           <div className="mainPanel">
             {activeView === "Home" && <HomeView today={today} itemCount={items.length} albumCount={savedAlbums.length} diaryCount={diary.entries.length}
@@ -284,6 +311,8 @@ export function App() {
             {characters.error && (activeView === "Home" || activeView === "Characters") && <p role="alert">{characters.error}</p>}
             {activeView === "Library" && (
               <PhotoView
+                key={photoImportVersion}
+                preferRecent={photoImportVersion > 0}
                 mode={photoMode}
                 setMode={setPhotoMode}
                 items={filtered}
@@ -304,6 +333,7 @@ export function App() {
                 onDeleteSelected={deleteSelectedItems}
                 onAssignRegion={library.assignRegion}
                 albums={savedAlbums}
+                diaries={diary.entries}
                 onShowAlbums={() => navigate("Albums")}
                 onNewAlbum={startAlbum}
                 onImport={() => setImportOpen(true)}
@@ -313,8 +343,8 @@ export function App() {
                 onQueryChange={(value) => { setQuery(value); if (activeMonth !== "favorites") setSelectedMonth("all"); }}
               />
             )}
-            {activeView === "Diary" && <DiaryView onQueryChange={setQuery} onPhotosImported={library.reloadRegisteredMedia} entries={diary.entries} albums={savedAlbums} query={query} error={diary.error} onSave={diary.save} onAssign={diary.assign} onDelete={diary.remove} />}
-            {activeView === "Albums" && <SavedAlbumsView diaries={diary.entries} albums={savedAlbums} query={query} onNewAlbum={startAlbum} onOpen={openViewer} onSave={library.saveAlbum} onDelete={library.deleteAlbums} />}
+            {activeView === "Diary" && <DiaryView initialAlbumId={diaryAlbumId} onQueryChange={setQuery} onPhotosImported={library.reloadRegisteredMedia} entries={diary.entries} albums={savedAlbums} query={query} error={diary.error} onSave={diary.save} onAssign={diary.assign} onDelete={diary.remove} />}
+            {activeView === "Albums" && <SavedAlbumsView createdAlbumId={createdAlbumId} onWriteDiary={writeAlbumDiary} diaries={diary.entries} albums={savedAlbums} query={query} onNewAlbum={startAlbum} onOpen={openViewer} onSave={library.saveAlbum} onDelete={library.deleteAlbums} />}
             {activeView === "Memories" && <MemoriesWorkspace items={filtered} allItems={items} today={today} query={query} onClearSearch={() => setQuery("")} onOpen={openViewer} onShowLibrary={() => navigate("Library")}
               onSectionChange={(section) => { setMemorySection(section); if (section === "map") setQuery(""); }}
               onAssignRegion={library.assignRegion} onLocationsAnalyzed={library.refreshLocations}
@@ -335,15 +365,11 @@ export function App() {
           onMeet={() => { void characters.dismiss(pendingCharacterEvent.id).then(saved => { if (saved) navigate("Characters"); }); }}
           onLater={() => { void characters.dismiss(pendingCharacterEvent.id); }} />}
         {importOpen && <MediaImportModal onClose={() => setImportOpen(false)} onImport={async options => {
-          const created = await library.requestImport(options);
-          if (created) navigate("Albums");
+          showImportedPhotos(await library.requestImport(options));
         }} />}
-        {library.error && <p className="selectionNotice" role="alert">{library.error}</p>}
         <AnalysisActivity person={personAnalysis} pets={petAnalysis} onShowResults={tab => { setPeopleTab(tab); if (tab === 'pets') setPetReviewRequested(true); navigate('People'); }} />
 
-        {library.importNotice && !library.error && <p className="selectionNotice" role="status">{library.importNotice}</p>}
         {library.galleryNotice && <p className="selectionNotice" role="status">{library.galleryNotice}</p>}
-        {selectionNotice && <p className="selectionNotice" role="status">{selectionNotice}</p>}
         {albumDraftItems && <AlbumCreateModal items={albumDraftItems} initialTitle={albumDraftTitle} onClose={() => { setAlbumDraftItems(null); setAlbumDraftTitle(""); }} onCreate={createAlbumFromSelectedItems} />}
         {selected && (
           <DetailModal
