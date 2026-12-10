@@ -42,7 +42,7 @@ async function installSnapshot(page:Page,initial:Companion[],event?:{ id:number;
   },{ initial,event });
 }
 async function startPlay(page:Page) {
-  await page.getByRole('dialog').getByRole('button',{name:'놀이 시작',exact:true}).click();
+  await page.getByRole('dialog').getByRole('button',{name:/^(놀이 시작|자유 놀이)$/}).click();
 }
 const cardFor = (page:Page,name:string) => page.locator('.characterCard').filter({ has:page.getByRole('heading',{ name,exact:true }) });
 

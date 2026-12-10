@@ -9,7 +9,7 @@ import { characterDefinitions, characterName, dialogueLines, nextDialogue, type 
 import { useGomiBehavior } from "../characters/useGomiBehavior";
 import { gomiCanSpeak } from "../characters/gomiBehavior";
 import { useCompanionBehavior } from "../characters/useCompanionBehavior";
-import { COMPANION_ACTIONS, DORONGI_TRAINING, companionActionLabel, companionDisturbsSleep, performCompanionActivity, readCompanionMemory, saveCompanionMemory, type CompanionAction } from "../characters/companionActivities";
+import { COMPANION_ACTIONS, DORONGI_TRAINING, GOMI_PLAY_CHOICES, companionActionLabel, companionDisturbsSleep, isGomiPlayAction, performCompanionActivity, readCompanionMemory, saveCompanionMemory, type CompanionAction, type SpecialActivity } from "../characters/companionActivities";
 import { HomeActivityDialog, HomeActivityScene, type VisibleActivityScene } from "./HomeActivityScene";
 import "../characters/characters.css";
 import "./home.css";
@@ -158,7 +158,7 @@ export function HomeView({ today, itemCount, albumCount, diaryCount, onShowLibra
       return;
     }
     const owned = updated?.id === context.owned.id ? { ...context.owned, affection:updated.affection } : context.owned;
-    if (context.definition.type === "gomi" && !gomiCanSpeak(owned.affection)) {
+    if (context.definition.type === "gomi" && !gomiCanSpeak(owned.affection) && !isGomiPlayAction(context.aiAction)) {
       ai.cancel();
       setSpokenLine(undefined);
       setAiFailure("");
@@ -238,16 +238,21 @@ export function HomeView({ today, itemCount, albumCount, diaryCount, onShowLibra
     if (!definition || !mainCharacter || (isGomi && !gomi.ready)) return;
     const scene = definition.specialActivities?.[action]?.scene;
     if (scene?.id === "training" || (action === "play" && scene?.id !== "janggi")) {
+      if (isGomi && action === "play") closeActivity();
       setActivityPicker(action);
       return;
     }
     chooseActivity(action);
   }
 
-  function chooseActivity(action: CompanionAction, input?: { janggiSquare: number } | { poured: true } | { trainingId: string }) {
+  function chooseActivity(action: CompanionAction, input?: { janggiSquare: number } | { poured: true } | { trainingId: string } | { playChoice: SpecialActivity }) {
     if (!definition || !mainCharacter || (isGomi && !gomi.ready)) return;
-    const scene = definition.specialActivities?.[action]?.scene;
-    const title = companionActionLabel(definition, action);
+    const sleeping = isGomi && gomi.sleeping;
+    const previous = readCompanionMemory(mainCharacter.id);
+    const playChoice = isGomi && action === "play" && !sleeping && previous.energy >= 2
+      && input && "playChoice" in input ? input.playChoice : undefined;
+    const scene = playChoice?.scene ?? definition.specialActivities?.[action]?.scene;
+    const title = playChoice?.label ?? companionActionLabel(definition, action);
     if ((scene?.id === "janggi" || scene?.id === "pour-makgeolli") && !input) {
       ++reactionRequest.current;
       ai.cancel();
@@ -257,10 +262,8 @@ export function HomeView({ today, itemCount, albumCount, diaryCount, onShowLibra
       setActivityScene({ title, scene, pending:true });
       return;
     }
-    const sleeping = isGomi && gomi.sleeping;
-    const previous=readCompanionMemory(mainCharacter.id);
     const result = performCompanionActivity(definition, previous, action, mainCharacter.affection, today, {
-      sleeping, trainingId: input && "trainingId" in input ? input.trainingId : undefined,
+      sleeping, playChoice, trainingId: input && "trainingId" in input ? input.trainingId : undefined,
     });
     if (result.memory === previous) {
       setActivityScene({ title });
@@ -283,7 +286,7 @@ export function HomeView({ today, itemCount, albumCount, diaryCount, onShowLibra
         gomi:Boolean(isGomi), affection:mainCharacter.affection, action, sleeping, disturbed, basis:result.line,
       }));
       setSpokenLine(undefined);
-      setAiStatus(isGomi && !gomiCanSpeak(mainCharacter.affection) ? "idle" : "generating");
+      setAiStatus(isGomi && !gomiCanSpeak(mainCharacter.affection) && !isGomiPlayAction(result.aiAction) ? "idle" : "generating");
       void reactWithStoredRelationship({ definition, owned: mainCharacter, memory: {...result.memory,energy:previous.energy}, action, aiAction:result.aiAction, fallback, sleeping }, disturbed ? "sleep" : undefined);
     }
     if (isGomi) gomi.activity(action,previous.energy);
@@ -335,6 +338,8 @@ export function HomeView({ today, itemCount, albumCount, diaryCount, onShowLibra
     )}
   </>;
 
+  const choosingGomiPlay = activityPicker === "play" && isGomi && !gomi.sleeping
+    && mainCharacter && readCompanionMemory(mainCharacter.id).energy >= 2;
   return <section className="homeView" aria-label="곰고미 홈">
     {aiSetupOpen && definition && mainCharacter && <CompanionAiSetup key={mainCharacter.id} definition={definition} owned={mainCharacter}
       onClose={() => setAiSetupOpen(false)} />}
@@ -346,6 +351,13 @@ export function HomeView({ today, itemCount, albumCount, diaryCount, onShowLibra
             setActivityPicker(undefined); chooseActivity(activityPicker, { trainingId:training.id });
           }}><span aria-hidden="true">{training.prop}</span>{training.title}</button>)}
           <button type="button" className="homeActivity" onClick={() => { setActivityPicker(undefined); chooseActivity(activityPicker); }}>랜덤 수련</button>
+        </> : choosingGomiPlay ? <>
+          {GOMI_PLAY_CHOICES.map(playChoice => <button key={playChoice.label} type="button" className="homeActivity" onClick={() => {
+            setActivityPicker(undefined); chooseActivity("play", { playChoice });
+          }}><span aria-hidden="true">{playChoice.scene?.prop}</span><span>{playChoice.label}</span></button>)}
+          <button type="button" className="homeActivity" onClick={() => { setActivityPicker(undefined); chooseActivity("play"); }}>
+            <Gamepad2 size={19} aria-hidden="true" /><span>자유 놀이</span>
+          </button>
         </> : <button type="button" className="homeActivity" onClick={() => { setActivityPicker(undefined); chooseActivity(activityPicker); }}>놀이 시작</button>}
       </div>
     </HomeActivityDialog>}
