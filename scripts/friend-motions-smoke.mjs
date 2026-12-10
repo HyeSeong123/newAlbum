@@ -16,11 +16,13 @@ export async function verifyInstalledFriendMotions({page,captureScreen}) {
   await expect(visual).toHaveAttribute('data-character','potato');
   await page.evaluate(()=>{window.friendMotionDrawing=document.querySelector('.homeMascot .characterPortrait image');});
   await page.getByRole('button',{name:'함께하기',exact:true}).click();
+  const picker=page.locator('.homeActivityDialog');
   for(const [label,motion] of [['함께 산책','walk'],['물 주기','treat'],['쓰다듬기','pet'],['새싹 박수 놀이','play'],['함께 쉬기','rest']]) {
     await page.getByRole('button',{name:label,exact:true}).click();
+    if(motion==='play') await picker.getByRole('button',{name:'놀이 시작',exact:true}).click();
+    await expect(picker).toHaveCount(0);
     await expect(visual).toHaveAttribute('data-motion',motion);
     assert.equal(await page.evaluate(()=>window.friendMotionDrawing===document.querySelector('.homeMascot .characterPortrait image')),true);
-    await page.getByRole('button',{name:'함께하기 닫기',exact:true}).click();
   }
   await expect(page.locator('.homeMascot .characterHeart')).toHaveCount(0);
   assert.equal((await read()).characters.find(c=>c.id==='potato').affection,potato.affection);
