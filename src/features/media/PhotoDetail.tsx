@@ -1,14 +1,14 @@
 import { useDialogFocus } from '../../hooks/useDialogFocus';
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type CSSProperties } from "react";
 import { ChevronLeft, ChevronRight, Download, Heart, LoaderCircle, Minus, Plus, RotateCcw, Star, Trash2, X, ZoomIn, ZoomOut } from "lucide-react";
-import type { MediaItem } from "../../types/media";
+import type { MediaItem, VideoMetadata } from "../../types/media";
 import { FavoriteBadge, MediaImage } from "../../components/MediaVisual";
 import { useMobileLayout } from "../../hooks/useMobileLayout";
 import { NativeMediaPlayback } from "../../components/NativeMediaPlayback";
 import { useModalBehavior } from "../../hooks/useModalBehavior";
 import { formatJournalDate } from "./journalModel";
 import { useMediaDownload } from "./useMediaDownload";
-import { isTauriRuntime } from "../../services/tauriMediaService";
+import { formatDuration, isTauriRuntime, saveVideoMetadata } from "../../services/tauriMediaService";
 import { PetPhotoResults } from "../pets/PetPhotoResults";
 import { RegionEditor } from "../map/RegionEditor";
 
@@ -33,6 +33,12 @@ export function DetailModal({
 }) {
   const [zoomViewerOpen, setZoomViewerOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [decodedVideo, setDecodedVideo] = useState<(VideoMetadata & { playbackKey: string }) | null>(null);
+  const playbackKey = `${item.id}:${item.filePath}:${item.previewUrl ?? ""}`;
+  const videoMetadata = decodedVideo?.playbackKey === playbackKey ? decodedVideo : null;
+  const width = item.width || videoMetadata?.width;
+  const height = item.height || videoMetadata?.height;
+  const duration = item.duration || (videoMetadata?.duration ? formatDuration(videoMetadata.duration) : undefined);
   const deletionLock = useRef(false);
   async function remove() {
     if (!onDelete || deletionLock.current) return;
@@ -70,6 +76,20 @@ export function DetailModal({
 
   function changePhotoZoom(value: number) {
     setPhotoZoom(Math.max(25, Math.min(400, value)));
+  }
+
+  function handleVideoMetadata(metadata: VideoMetadata) {
+    const missing = {
+      width: item.width ? null : metadata.width,
+      height: item.height ? null : metadata.height,
+      duration: item.duration ? null : metadata.duration,
+    };
+    if (missing.width === null && missing.height === null && missing.duration === null) return;
+    setDecodedVideo({ playbackKey, ...missing });
+    if (!item.previewUrl) {
+      // Keep the decoded details visible if the cache write fails.
+      void saveVideoMetadata(item.id, missing).catch(() => {});
+    }
   }
 
   return (
@@ -125,7 +145,7 @@ export function DetailModal({
                     <MediaImage item={item} original />
                   </div>
                 </div>
-              </> : <NativeMediaPlayback key={`${item.id}:${item.filePath}:${item.previewUrl ?? ""}`} item={item} />}
+              </> : <NativeMediaPlayback key={playbackKey} item={item} onVideoMetadata={handleVideoMetadata} />}
               <button className="photoNavButton prev" title="이전" disabled={deleting} onClick={onPrev}><ChevronLeft size={22} /></button>
               <button className="photoNavButton next" title="다음" disabled={deleting} onClick={onNext}><ChevronRight size={22} /></button>
             </div>
@@ -157,8 +177,8 @@ export function DetailModal({
               <dl className="photoMetadata">
                 <div><dt>촬영일</dt><dd>{item.takenAt?.replaceAll("-", ".") ?? "날짜 없음"}</dd></div>
                 {item.latitude != null && item.longitude != null && <div><dt>원본 GPS</dt><dd>{item.latitude.toFixed(5)}, {item.longitude.toFixed(5)}</dd></div>}
-                {!mobile && <div><dt>해상도</dt><dd>{item.width && item.height ? `${item.width} × ${item.height}` : "-"}</dd></div>}
-                {item.fileType !== "image" && <div><dt>재생 시간</dt><dd>{item.duration || "-"}</dd></div>}
+                {!mobile && <div><dt>해상도</dt><dd>{width && height ? `${width} × ${height}` : "-"}</dd></div>}
+                {item.fileType !== "image" && <div><dt>재생 시간</dt><dd>{duration || "-"}</dd></div>}
                 {!mobile && <><div><dt>파일 크기</dt><dd>{item.sizeLabel}</dd></div>
                 <div><dt>조회 수</dt><dd>{item.viewCount ?? 0}회</dd></div></>}
               </dl>

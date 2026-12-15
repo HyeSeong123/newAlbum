@@ -1,11 +1,13 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type SyntheticEvent } from "react";
 import { CircleAlert, Music, RotateCcw } from "lucide-react";
+import type { VideoMetadata } from "../types/media";
 
-export function MediaPlayback({ kind, fileName, source, onRetry }: {
+export function MediaPlayback({ kind, fileName, source, onRetry, onVideoMetadata }: {
   kind: "video" | "audio";
   fileName: string;
   source: string | null;
   onRetry?: () => void;
+  onVideoMetadata?: (metadata: VideoMetadata) => void;
 }) {
   const player = useRef<HTMLVideoElement | HTMLAudioElement>(null);
   const [failed, setFailed] = useState(false);
@@ -21,6 +23,15 @@ export function MediaPlayback({ kind, fileName, source, onRetry }: {
     if (event.key === "ArrowLeft" || event.key === "ArrowRight") event.stopPropagation();
   }
 
+  function reportVideoMetadata(event: SyntheticEvent<HTMLVideoElement>) {
+    const { videoWidth, videoHeight, duration } = event.currentTarget;
+    onVideoMetadata?.({
+      width: videoWidth || null,
+      height: videoHeight || null,
+      duration: Number.isFinite(duration) && duration > 0 ? duration : null,
+    });
+  }
+
   if (!source || failed) return <div className="mediaPlaybackError" role="status">
     <CircleAlert size={28} aria-hidden="true" />
     <strong>{kind === "video" ? "영상을" : "음원을"} 재생할 수 없습니다.</strong>
@@ -31,7 +42,7 @@ export function MediaPlayback({ kind, fileName, source, onRetry }: {
   return <div className={`mediaPlayback ${kind}`}>
     {kind === "audio" && <><Music className="audioArtwork" size={42} aria-hidden="true" /><p className="audioFileName">{fileName}</p></>}
     {kind === "video"
-      ? <video key={`${source}:${attempt}`} ref={(element) => { player.current = element; }} src={source} controls playsInline preload="metadata" aria-label={`${fileName} 영상 재생`} onError={() => setFailed(true)} onKeyDown={handlePlayerKey} />
+      ? <video key={`${source}:${attempt}`} ref={(element) => { player.current = element; }} src={source} controls playsInline preload="metadata" aria-label={`${fileName} 영상 재생`} onLoadedMetadata={reportVideoMetadata} onError={() => setFailed(true)} onKeyDown={handlePlayerKey} />
       : <audio key={`${source}:${attempt}`} ref={(element) => { player.current = element; }} src={source} controls preload="metadata" aria-label={`${fileName} 음원 재생`} onError={() => setFailed(true)} onKeyDown={handlePlayerKey} />}
   </div>;
 }

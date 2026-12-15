@@ -8,6 +8,68 @@ async function scrollAndSettle(page: import('@playwright/test').Page, y: number)
   }, y);
 }
 
+test('repair: moving through home help keeps the same still Gomi portrait', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await prepareHelp(page, 'gomi', 90);
+  await openHelp(page);
+  const guide = helpDialog(page);
+  const portrait = guide.locator('.helpCharacter img');
+  await expect.poll(() => portrait.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
+  const firstImage = await portrait.elementHandle();
+  await guide.getByRole('button', { name: '다음', exact: true }).click();
+  await expect(guide.getByRole('heading', { name: '친구의 AI 반응', exact: true })).toBeVisible();
+  expect(await portrait.evaluate((image, before) => image === before, firstImage)).toBe(true);
+  const frames = await portrait.evaluate(async image => {
+    const seen = new Set<string>();
+    const start = performance.now();
+    do {
+      seen.add(`${image.getAttribute('src')} ${getComputedStyle(image.parentElement!).transform}`);
+      await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+    } while (performance.now() - start < 1000);
+    return [...seen];
+  });
+  expect(frames).toHaveLength(1);
+});
+
+test('repair: a narrow phone shows the home help instruction on opening', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 694 });
+  await prepareHelp(page, 'gomi', 2);
+  await openHelp(page);
+  const guide = helpDialog(page);
+  await expect(guide.getByRole('heading', { name: '친구에게 말 걸기', exact: true })).toBeVisible();
+  const instruction = guide.locator('#helpInstruction');
+  await expect.poll(() => instruction.evaluate(element => {
+    const text = element.getBoundingClientRect();
+    const region = element.closest('.helpGuideContent')!.getBoundingClientRect();
+    return Math.max(region.top - text.top, text.bottom - region.bottom);
+  }), { message: 'The instruction fits inside the reading region before any swipe' }).toBeLessThanOrEqual(1);
+});
+
+test('repair: Android settings help explains backup and restore without running them', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'userAgent', { value: navigator.userAgent + ' Android' });
+    Object.defineProperty(window, '__GOMGOMI_BACKUP__', { value: true });
+  });
+  await prepareHelp(page);
+  if (await page.getByRole('button', { name: '전체 메뉴', exact: true }).isVisible()) {
+    await page.getByRole('button', { name: '전체 메뉴', exact: true }).click();
+    await page.locator('.actionMenuPanel').getByRole('button', { name: '설정', exact: true }).click();
+  } else await page.getByRole('button', { name: '설정', exact: true }).click();
+  await expect(page.getByRole('button', { name: '백업 파일 만들기', exact: true })).toBeVisible();
+  await openHelp(page);
+  const guide = helpDialog(page);
+  await expect(guide.getByRole('heading', { name: '백업 파일 만들기', exact: true })).toBeVisible();
+  await expect(guide.locator('#helpInstruction')).toContainText('폴더');
+  await guide.getByRole('button', { name: '다음', exact: true }).click();
+  await expect(guide.getByRole('heading', { name: '백업에서 복원', exact: true })).toBeVisible();
+  await expect(guide.locator('#helpInstruction')).toContainText('확인');
+  await expect(guide.locator('#helpInstruction')).toContainText('다시 열면');
+  await guide.getByRole('button', { name: '다음', exact: true }).click();
+  await expect(guide.getByRole('heading', { name: '모두 비우기', exact: true })).toBeVisible();
+  expect(await page.evaluate(() => (window as any).spotlightCalls
+    .filter((call: any) => call.command === 'android_backup_action' && call.args?.action !== 'startup'))).toEqual([]);
+});
+
 test('home help stays in the bottom corner while ordinary shortcut cards scroll past', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 780 });
   await prepareHelp(page);
@@ -258,7 +320,7 @@ test('offline help has trapped focus, reduced motion and no affinity write', asy
   await context.setOffline(true);
   await openHelp(page);
   const guide = helpDialog(page);
-  await expect(guide.locator('.characterVisual')).toHaveAttribute('data-reduced-motion', 'true');
+  expect(await guide.locator('.helpCharacter').evaluate(element => element.getAnimations({ subtree: true }))).toHaveLength(0);
   await expect.poll(() => guide.locator('img').evaluate((e: HTMLImageElement) => e.complete && e.naturalWidth > 0)).toBe(true);
   for (let i = 0; i < 8; i++) {
     await page.keyboard.press('Tab');

@@ -1,5 +1,60 @@
 import { expect, test } from '@playwright/test';
+import { createReadStream } from 'node:fs';
 import {mkdir,writeFile} from 'node:fs/promises';
+import { createServer, get } from 'node:http';
+import { pipeline } from 'node:stream/promises';
+
+test('the pet worker loads weights through a serial loopback asset server', async ({ page, baseURL, isMobile }) => {
+  test.skip(isMobile, 'The serial asset server runs the same pet worker on both viewports.');
+  let writes = Promise.resolve();
+  const server = createServer((request, response) => {
+    const { pathname: path, search } = new URL(request.url ?? '/', 'http://127.0.0.1');
+    if (path === '/') return response.end('<!doctype html><title>Pet analysis</title>');
+    if (path === '/pet-serialized.jpg') {
+      response.setHeader('Content-Type', 'image/jpeg');
+      return createReadStream('tests/fixtures/pet-cat-front.jpg').pipe(response);
+    }
+    if (!/^\/models\/pets\/(detector|embedding|runtime)\/[a-z0-9.-]+$/.test(path)) {
+      // Vite supplies the real feature and worker modules.
+      get(new URL(path + search, baseURL), upstream => {
+        response.writeHead(upstream.statusCode ?? 502, upstream.headers);
+        upstream.pipe(response);
+      }).on('error', error => response.destroy(error));
+      return;
+    }
+    // The installed app starts the next response only after the current body is sent.
+    writes = writes.then(async () => {
+      if (response.destroyed) return;
+      response.setHeader('Cache-Control', 'no-store');
+      if (path.endsWith('.wasm')) response.setHeader('Content-Type', 'application/wasm');
+      await pipeline(createReadStream(new URL(`../public${path}`, import.meta.url)), response);
+    }).catch(() => { response.destroy(); });
+  });
+  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
+  try {
+    const address = server.address();
+    if (!address || typeof address === 'string') throw new Error('Test server address unavailable');
+    await page.goto(`http://127.0.0.1:${address.port}`);
+    const result = await page.evaluate(async () => {
+      const path = '/src/features/pets/engine/client.ts';
+      const { analyzePetImage, cancelPetInference } = await import(/* @vite-ignore */ path);
+      try {
+        const features = await analyzePetImage('/pet-serialized.jpg', AbortSignal.timeout(12_000));
+        return { kind: features[0]?.kind, appearanceLength: features[0]?.appearance.length };
+      } catch (error) {
+        return { error: String(error) };
+      } finally {
+        cancelPetInference();
+      }
+    });
+    expect(result).toEqual({ kind: 'cat', appearanceLength: 1024 });
+  } finally {
+    const closed = new Promise<void>(resolve => server.close(() => resolve()));
+    server.closeAllConnections();
+    await closed;
+  }
+});
+
 test('Worker detects dog locally and keeps main thread responsive with cancel/retry', async ({ page, isMobile }) => {
   test.skip(isMobile, 'Actual model inference runs once; the review UI is tested on both viewports.');
   test.setTimeout(240000);

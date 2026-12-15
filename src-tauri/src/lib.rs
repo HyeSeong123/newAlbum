@@ -579,6 +579,36 @@ async fn media_playback_source(app: AppHandle, window: tauri::WebviewWindow, id:
     }
 }
 
+#[tauri::command]
+async fn save_video_metadata(
+    app: AppHandle, id: i64, width: Option<u32>, height: Option<u32>, duration: Option<f64>,
+) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let conn = open_database(&app)?;
+        fill_missing_video_metadata(&conn, id, width, height, duration)
+    }).await.map_err(|error| error.to_string())?
+}
+
+fn fill_missing_video_metadata(
+    conn: &Connection, id: i64, width: Option<u32>, height: Option<u32>, duration: Option<f64>,
+) -> Result<(), String> {
+    let width = width.filter(|value| *value > 0);
+    let height = height.filter(|value| *value > 0);
+    let duration = duration.filter(|value| value.is_finite() && *value > 0.0);
+    if width.is_none() && height.is_none() && duration.is_none() {
+        return Ok(());
+    }
+    conn.execute(
+        "UPDATE media SET
+            width = CASE WHEN width > 0 THEN width ELSE COALESCE(?2, width) END,
+            height = CASE WHEN height > 0 THEN height ELSE COALESCE(?3, height) END,
+            duration = CASE WHEN duration > 0 THEN duration ELSE COALESCE(?4, duration) END
+         WHERE id = ?1 AND file_type = 'video'",
+        params![id, width, height, duration],
+    ).map_err(|error| format!("영상 정보를 저장할 수 없습니다: {error}"))?;
+    Ok(())
+}
+
 fn open_database(app: &AppHandle) -> Result<Connection, String> {
     let app_dir = app
         .path()
@@ -807,6 +837,33 @@ mod album_concept_tests {
             )
             .unwrap();
         assert_eq!(value, ("existing.jpg".into(), 0));
+    }
+
+    #[test]
+    fn video_metadata_backfills_missing_values_without_overwriting_saved_data() {
+        let conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch(include_str!("../database/schema.sql")).unwrap();
+        conn.execute_batch(
+            "INSERT INTO media (id, file_path, file_type, size_bytes, width, height, duration, title, rating) VALUES
+                (1, 'legacy.mp4', 'video', 100, NULL, NULL, NULL, '기존 제목', 4),
+                (2, 'known.mp4', 'video', 100, 320, NULL, 12.0, '', 0),
+                (3, 'photo.jpg', 'image', 100, NULL, NULL, NULL, '', 0);",
+        ).unwrap();
+
+        fill_missing_video_metadata(&conn, 1, Some(0), None, Some(f64::INFINITY)).unwrap();
+        fill_missing_video_metadata(&conn, 1, Some(256), Some(144), Some(10.125)).unwrap();
+        fill_missing_video_metadata(&conn, 1, Some(640), Some(360), Some(20.0)).unwrap();
+        fill_missing_video_metadata(&conn, 2, Some(256), Some(144), Some(10.125)).unwrap();
+        fill_missing_video_metadata(&conn, 3, Some(256), Some(144), Some(10.125)).unwrap();
+
+        let rows = read_media(&conn).unwrap();
+        let legacy = rows.iter().find(|row| row.id == 1).unwrap();
+        assert_eq!((legacy.width, legacy.height, legacy.duration), (Some(256), Some(144), Some(10.125)));
+        assert_eq!((legacy.file_path.as_str(), legacy.title.as_str(), legacy.rating), ("legacy.mp4", "기존 제목", 4));
+        let known = rows.iter().find(|row| row.id == 2).unwrap();
+        assert_eq!((known.width, known.height, known.duration), (Some(320), Some(144), Some(12.0)));
+        let photo = rows.iter().find(|row| row.id == 3).unwrap();
+        assert_eq!((photo.width, photo.height, photo.duration), (None, None, None));
     }
 
     #[test]
@@ -1321,6 +1378,7 @@ pub fn run() {
             thumbnails::pet_thumbnail,
             thumbnails::prepare_pet_input,
             media_playback_source,
+            save_video_metadata,
             list_albums,
             clear_registered_media,
             delete_registered_media,

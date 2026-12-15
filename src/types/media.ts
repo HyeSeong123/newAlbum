@@ -1,5 +1,12 @@
 export type MediaType = "image" | "video" | "audio";
 
+export type VideoMetadata = {
+  width: number | null;
+  height: number | null;
+  /** Playback duration in seconds. */
+  duration: number | null;
+};
+
 export interface MediaItem {
   id: string;
   fileName: string;

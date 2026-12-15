@@ -28,6 +28,7 @@ export async function prepareHelp(page: Page, character = 'gomi', affection = 0,
         if (command === 'list_pets') return [{ id: 1, name: '보리', media_ids: [1], cover_media_id: 1 }];
         if (command === 'list_pet_jobs') return { pending: 0, paused: waitingJob ? 1 : 0, failed: 0, jobs: waitingJob ? [{ id: 1, media_id: 1, pet_id: null, view: 'unknown', state: 'paused', error: '' }] : [] };
         if (command === 'compare_android_gallery') return { checked: 0, present: 0, missing: 0, unavailable: 0, untracked: 0, missingCopies: 0 };
+        if (command === 'android_backup_action' && args.action === 'startup') return null;
         if (command === 'list_albums' || command === 'list_diary' || command === 'list_unknown_pet_items' || command === 'list_pet_detections') return [];
         if (command === 'delete_registered_media') { media = media.filter(m => !args.ids.includes(m.id)); return structuredClone(media); }
         return [];

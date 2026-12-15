@@ -699,7 +699,7 @@ test('Gomi still ignores repeated touches around 20 and never offers a paw or li
   }
   await expect(page.locator('.homeCharacterMeta')).toContainText('친밀도 20');
   await page.getByRole('button',{name:'현재 화면 도움말'}).click();
-  await expect(page.getByRole('dialog',{name:'버튼 도움말'}).locator('.characterVisual')).toHaveAttribute('data-motion','avoid');
+  await expect(page.getByRole('dialog',{name:'버튼 도움말'}).locator('img.characterVisual')).toHaveAttribute('src','/characters/gomi/avoid.png');
 });
 
 test('bonded Gomi actually alternates paw and tongue drawings while her adult stage stays fixed', async ({page}) => {

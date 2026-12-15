@@ -2,7 +2,7 @@ import { open, save } from "@tauri-apps/plugin-dialog";
 import { Channel, invoke } from "@tauri-apps/api/core";
 import { pictureDir } from "@tauri-apps/api/path";
 import type { MediaImportProgress } from "../features/media/importProgress";
-import type { AlbumContent, MediaItem, MediaType, SavedAlbum } from "../types/media";
+import type { AlbumContent, MediaItem, MediaType, SavedAlbum, VideoMetadata } from "../types/media";
 import { albumContents } from "../features/albums/albumContent";
 
 interface BackendContent {
@@ -236,6 +236,11 @@ export async function saveMediaDetails(item: MediaItem): Promise<void> {
   });
 }
 
+export async function saveVideoMetadata(id: string, metadata: VideoMetadata): Promise<void> {
+  if (!isTauriRuntime() || !/^\d+$/.test(id)) return;
+  await invoke("save_video_metadata", { id: Number(id), ...metadata });
+}
+
 export async function saveMediaTitle(id: string, title: string): Promise<void> {
   if (!/^\d+$/.test(id)) throw new Error("저장할 사진을 찾을 수 없습니다.");
   await invoke("update_media_title", { id: Number(id), title });
@@ -292,7 +297,7 @@ function formatBytes(bytes: number): string {
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }
 
-function formatDuration(seconds: number): string {
+export function formatDuration(seconds: number): string {
   const minutes = Math.floor(seconds / 60);
   const rest = Math.floor(seconds % 60);
   return `${String(minutes).padStart(2, "0")}:${String(rest).padStart(2, "0")}`;

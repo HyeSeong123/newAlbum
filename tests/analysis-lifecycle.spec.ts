@@ -140,7 +140,7 @@ test('detail delete supports cancel, removes exactly the current item, and retur
   page.once('dialog', dialog => { expect(dialog.message()).toContain('휴대폰의 원본 파일은 그대로'); return dialog.accept(); });
   await detail.getByRole('button', { name: '삭제', exact: true }).click();
   await expect(detail).toBeHidden();
-  await expect(page.locator('.topbar')).toContainText('5개의 기록');
+  await expect(page.locator('.libraryResultsBar')).toContainText('검색 결과 5개');
   const deletes = await page.evaluate(() => (window as any).lifecycle.calls.filter((c: any) => c.command === 'delete_registered_media'));
   expect(deletes).toHaveLength(1);
   expect(deletes[0].args.ids).toHaveLength(1);

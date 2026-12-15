@@ -20,21 +20,31 @@ body:has(> .helpTriggerHost) .app .workspace { padding-bottom: max(88px, calc(72
 .helpGuideCard > header span { color: var(--muted); font-size: 12px; }
 .helpGuideCard button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; min-height: 44px; padding: 10px 14px; border: 1px solid var(--border); border-radius: 9999px; background: var(--surface-soft); color: var(--text); font: inherit; font-size: 13px; line-height: 1.4; }
 .helpGuideCard > header button { width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--text); }
-.helpGuideContent { display: flex; align-items: flex-start; gap: 16px; min-height: 0; padding-block: 8px 16px; overflow: auto; overscroll-behavior: contain; touch-action: pan-y; }
-.helpCharacter { width: 76px; min-width: 76px; align-self: flex-end; }
-.helpCharacter .characterVisual { display: block; width: 76px; height: 96px; }
-.helpCharacter .characterBody, .helpCharacter img { width: 100%; height: 100%; object-fit: contain; }
-.helpCharacter[data-facing="right"] { transform: scaleX(-1); }
-.helpSpeech { flex: 1; min-width: 0; }
-.helpSpeech .characterHelpName { color: var(--primary); font-size: 12px; }
-.helpSpeech h3 { margin: 6px 0 10px; font-size: 16px; line-height: 1.4; overflow-wrap: anywhere; }
-.helpSpeech p { margin: 8px 0 12px; font-size: 13px; overflow-wrap: anywhere; }
+.helpGuideContent { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; column-gap: 16px; min-height: 0; padding-block: 8px 16px; overflow: auto; overscroll-behavior: contain; touch-action: pan-y; }
+.helpCharacter { grid-row: 1 / span 2; align-self: end; }
+.helpCharacter .characterVisual { display: block; width: 76px; height: 96px; object-fit: contain; }
+.helpGuideHeading, .helpSpeech { grid-column: 2; min-width: 0; overflow-wrap: anywhere; }
+.helpGuideHeading .characterHelpName { color: var(--primary); font-size: 12px; }
+.helpGuideHeading h3 { margin: 4px 0 8px; font-size: 16px; line-height: 1.4; }
+.helpSpeech p { margin: 0 0 8px; font-size: 13px; }
 .helpVoice { color: var(--muted); }
 .helpGuideCard > footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; flex-shrink: 0; padding-top: 16px; border-top: 1px solid var(--border); }
 .helpGuideCard > footer button { flex: 1 1 auto; }
 .helpGuideCard .primary { border-color: var(--primary); background: var(--primary); color: #fff; }
 .helpGuideCard .helpSkip { border: 0; background: transparent; color: var(--muted); }
 .helpSrOnly { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-@media (max-width: 360px) { .helpGuideCard { padding: 14px 16px; } .helpGuideContent { gap: 12px; } .helpGuideCard > footer button { padding-inline: 10px; } }
-@media (max-height: 460px) { .helpCharacter { width: 48px; min-width: 48px; } .helpCharacter .characterVisual { width: 48px; height: 62px; } .helpGuideCard { padding: 4px 10px; } .helpGuideCard > header { padding-bottom: 0; } .helpGuideContent { padding-block: 0; } .helpGuideCard > footer { padding-top: 6px; border-top: 0; } }
+@media (max-width: 600px) {
+  .helpGuideCard { padding: 8px 14px; }
+  .helpGuideCard > header { padding-bottom: 0; }
+  .helpGuideContent { column-gap: 8px; row-gap: 4px; padding-block: 0 6px; }
+  .helpCharacter { grid-row: 1; align-self: center; }
+  .helpCharacter .characterVisual { width: 40px; height: 40px; }
+  .helpGuideHeading { line-height: 1.4; }
+  .helpGuideHeading h3 { margin: 0; font-size: 15px; }
+  .helpSpeech { grid-column: 1 / -1; line-height: 1.55; }
+  .helpSpeech p { margin: 0 0 4px; }
+  .helpGuideCard > footer { padding-top: 8px; }
+  .helpGuideCard > footer button { padding-inline: 10px; }
+}
+@media (max-height: 460px) { .helpCharacter .characterVisual { width: 48px; height: 48px; } .helpGuideCard { padding: 4px 10px; } .helpGuideCard > header { padding-bottom: 0; } .helpGuideContent { padding-block: 0; } .helpGuideCard > footer { padding-top: 6px; border-top: 0; } }
 @media (prefers-reduced-motion: reduce) { .helpOverlay *, .helpTriggerHost * { animation: none !important; transition: none !important; } }

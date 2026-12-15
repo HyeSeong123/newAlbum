@@ -1,6 +1,8 @@
 import { createContext, useContext, type ReactNode } from 'react';
 import { CharacterVisual } from './CharacterVisual';
-import { characterDefinitions, characterName, type OwnedCharacter } from './models';
+import { characterPortraits } from './characterPortraits';
+import { allowedGomiMotion, gomiMotionFrames } from './gomiBehavior';
+import { characterAsset, characterDefinitions, characterName, type OwnedCharacter } from './models';
 import './character-help.css';
 
 /** The app supplies its live main character, including name and growth changes. */
@@ -18,6 +20,15 @@ export function useHelpCharacter() {
 export function HelpCharacterAvatar() {
   const { definition, stage, affection } = useHelpCharacter();
   return <CharacterVisual definition={definition} stage={stage} affection={affection} />;
+}
+
+export function HelpCharacterPortrait() {
+  const { definition, stage, affection } = useHelpCharacter();
+  const visibleStage = definition.fixedGrowthStage || Math.max(1, Math.min(definition.maxStage, stage));
+  const src = definition.type === 'gomi' ? gomiMotionFrames[allowedGomiMotion('cynical', affection)][0]
+    : characterPortraits[definition.id] ?? characterAsset(definition, visibleStage);
+  return <img className="characterVisual characterIllustration" src={src} alt="" draggable={false}
+    data-character={definition.type} data-stage={visibleStage} />;
 }
 
 /** Guidance itself is the character's dialogue, rather than a decorative portrait. */

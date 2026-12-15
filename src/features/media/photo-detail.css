@@ -54,6 +54,7 @@
   .photoInspector .detailLayout { display: block; overflow-y: auto; }
   .photoInspector .detailPhotoPane { height: max(380px, 58dvh); }
   .photoInspector .detailSidebar { overflow: visible; border-left: 0; border-top: 1px solid var(--border); }
+  body:has(> .helpTriggerHost) .photoInspector .photoInformation { padding-bottom: max(88px, calc(72px + env(safe-area-inset-bottom, 0px))); }
   .photoInspector .detailHeader .detailDateTitle { display: block; margin: 0 auto; font-size: 13px; }
   .photoInspector .detailHeader .detailBack { margin-right: 0; }
   .photoInspector .detailHeader .detailClose { min-width: 34px; }

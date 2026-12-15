@@ -29,6 +29,7 @@ commands.allow = [
   "assign_media_region",
   "media_thumbnail",
   "media_playback_source",
+  "save_video_metadata",
   "list_albums",
   "clear_registered_media",
   "delete_registered_media",

@@ -1,11 +1,14 @@
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import type { MediaItem } from "../types/media";
+import type { MediaItem, VideoMetadata } from "../types/media";
 import { isAndroidRuntime } from "../services/tauriMediaService";
 import { getMediaSource } from "./MediaVisual";
 import { MediaPlayback } from "./MediaPlayback";
 
-export function NativeMediaPlayback({ item }: { item: MediaItem }) {
+export function NativeMediaPlayback({ item, onVideoMetadata }: {
+  item: MediaItem;
+  onVideoMetadata?: (metadata: VideoMetadata) => void;
+}) {
   const native = isAndroidRuntime() && !item.previewUrl;
   const [stream, setStream] = useState<{ loading: boolean; source: string | null }>({ loading: native, source: null });
   const [attempt, setAttempt] = useState(0);
@@ -22,5 +25,6 @@ export function NativeMediaPlayback({ item }: { item: MediaItem }) {
   if (item.fileType === "image") return null;
   if (native && stream.loading) return <div className="mediaPlaybackError" role="status"><p>{item.fileType === "video" ? "영상을" : "음원을"} 불러오는 중…</p></div>;
   return <MediaPlayback kind={item.fileType} fileName={item.fileName}
-    source={native ? stream.source : getMediaSource(item)} onRetry={native ? () => setAttempt(value => value + 1) : undefined} />;
+    source={native ? stream.source : getMediaSource(item)} onVideoMetadata={onVideoMetadata}
+    onRetry={native ? () => setAttempt(value => value + 1) : undefined} />;
 }

@@ -5,6 +5,19 @@ import { estimateFacePose } from './pose';
 import { FACE_MODEL, type FaceBackend, type FaceFeatures, type FaceModelAdapter } from './types';
 import { FACE_DETECTION_MIN_CONFIDENCE, FACE_AUTOMATIC_MIN_CONFIDENCE, retainFaceDetection } from './detectionPolicy';
 
+async function detectMirroredFaces(image: OffscreenCanvas, options: api.SsdMobilenetv1Options) {
+  const mirrored = new OffscreenCanvas(image.width, image.height);
+  try {
+    const context = mirrored.getContext('2d')!;
+    context.translate(image.width, 0);
+    context.scale(-1, 1);
+    context.drawImage(image, 0, 0);
+    return await api.detectAllFaces(mirrored as unknown as HTMLCanvasElement, options);
+  } finally {
+    mirrored.width = mirrored.height = 1;
+  }
+}
+
 // No second bundled TF registry. These exact versions are pinned together.
 export class FaceApiAdapter implements FaceModelAdapter {
   async loadModel(base: string, backend: FaceBackend) {
@@ -28,11 +41,34 @@ export class FaceApiAdapter implements FaceModelAdapter {
   }
   async detectFaces(image: OffscreenCanvas): Promise<FaceFeatures[]> {
     // Keep FaceAPI's 68-point alignment and original descriptor pipeline.
-    const faces = await api.detectAllFaces(image as unknown as HTMLCanvasElement,
-      new api.SsdMobilenetv1Options({ minConfidence: FACE_DETECTION_MIN_CONFIDENCE, maxResults: 100 })).withFaceLandmarks().withFaceDescriptors();
+    const options = new api.SsdMobilenetv1Options({ minConfidence: FACE_DETECTION_MIN_CONFIDENCE, maxResults: 100 });
+    const faces = await api.detectAllFaces(image as unknown as HTMLCanvasElement, options).withFaceLandmarks().withFaceDescriptors();
     const results: FaceFeatures[] = [];
+    let mirroredDetections: api.FaceDetection[] | undefined;
     for (const face of faces.filter(face => retainFaceDetection(face.detection))) {
       const { x, y, width, height } = face.detection.box;
+      const eyes = [face.landmarks.getLeftEye(), face.landmarks.getRightEye()].map((points) => ({
+        x: points.reduce((sum, p) => sum + p.x, 0) / points.length,
+        y: points.reduce((sum, p) => sum + p.y, 0) / points.length,
+      }));
+      const eyeDeltaX = eyes[1].x - eyes[0].x;
+      const eyeDeltaY = eyes[1].y - eyes[0].y;
+      const rollDegrees = Math.atan2(eyeDeltaY, eyeDeltaX) * 180 / Math.PI;
+      const nose = face.landmarks.getNose()[3];
+      const eyeSpan = Math.abs(eyeDeltaX);
+      const asymmetry = Math.abs(nose.x - (eyes[0].x + eyes[1].x) / 2) / Math.max(eyeSpan, 1);
+      // Turned/low-confidence faces stay visible for explicit confirmation.
+      const positions=face.landmarks.positions;
+      const pose=estimateFacePose([30,8,36,45,48,54].map(i=>positions[i]),image.width,image.height);
+      // A weak candidate with tightly clustered eyes and an unusable pose can
+      // still be a real face. Require a matching detection in a flipped view.
+      const weakDetection = face.detection.score < FACE_AUTOMATIC_MIN_CONFIDENCE;
+      if (weakDetection && pose.quality === 'unknown' && Math.hypot(eyeDeltaX, eyeDeltaY) < width / 4) {
+        mirroredDetections ??= await detectMirroredFaces(image, options);
+        const mirroredBox = new api.Box({ x: image.width - x - width, y, width, height });
+        if (!mirroredDetections.some(candidate => api.iou(candidate.box, mirroredBox) >= 0.5)) continue;
+      }
+
       const size = Math.min(Math.max(width, height) * 1.35, image.width, image.height);
       const left = Math.max(0, Math.min(image.width - size, x + width / 2 - size / 2));
       const top = Math.max(0, Math.min(image.height - size, y + height / 2 - size / 2));
@@ -41,17 +77,6 @@ export class FaceApiAdapter implements FaceModelAdapter {
       const blob = await crop.convertToBlob({ type: 'image/jpeg', quality: 0.8 });
       const bytes = new Uint8Array(await blob.arrayBuffer());
       const thumbnail = `data:image/jpeg;base64,${btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join(''))}`;
-      const eyes = [face.landmarks.getLeftEye(), face.landmarks.getRightEye()].map((points) => ({
-        x: points.reduce((sum, p) => sum + p.x, 0) / points.length,
-        y: points.reduce((sum, p) => sum + p.y, 0) / points.length,
-      }));
-      const rollDegrees = Math.atan2(eyes[1].y - eyes[0].y, eyes[1].x - eyes[0].x) * 180 / Math.PI;
-      const nose = face.landmarks.getNose()[3];
-      const eyeSpan = Math.abs(eyes[1].x - eyes[0].x);
-      const asymmetry = Math.abs(nose.x - (eyes[0].x + eyes[1].x) / 2) / Math.max(eyeSpan, 1);
-      // Turned/low-confidence faces stay visible for explicit confirmation.
-      const positions=face.landmarks.positions;
-      const pose=estimateFacePose([30,8,36,45,48,54].map(i=>positions[i]),image.width,image.height);
       const usable = face.detection.score >= FACE_AUTOMATIC_MIN_CONFIDENCE && Math.min(width, height) >= 60 && Math.abs(rollDegrees) <= 25 && asymmetry <= 0.35;
       results.push({ descriptor: Array.from(face.descriptor), thumbnail, modelVersion: FACE_MODEL,
         box: [x / image.width, y / image.height, width / image.width, height / image.height],

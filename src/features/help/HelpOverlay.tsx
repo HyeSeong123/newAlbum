@@ -1,8 +1,7 @@
 import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
-import { useHelpCharacter } from '../characters/CharacterHelp';
-import { CharacterVisual } from '../characters/CharacterVisual';
+import { HelpCharacterPortrait, useHelpCharacter } from '../characters/CharacterHelp';
 import { resolveHelpDialogue } from './helpDialogue';
 import { isHelpTarget, type HelpStep } from './helpContent';
 import { placeGuide, type Rect, type Viewport } from './helpGeometry';
@@ -27,6 +26,7 @@ export function HelpOverlay({ session, onClose }: { session: Session; onClose: (
   const [readyTarget, setReadyTarget] = useState<HTMLElement | null>(null);
   const [positioned, setPositioned] = useState(false);
   const layer = useRef<HTMLDivElement>(null), card = useRef<HTMLElement>(null);
+  const reading = useRef<HTMLDivElement>(null);
   const closeRef = useRef(onClose); closeRef.current = onClose;
   const empty = session.steps.length === 0;
   const step = steps[Math.min(index, steps.length - 1)] ?? { id: 'empty', target: session.root, title: '현재 안내할 작업이 없어요', instruction: '지금 화면에는 사용할 수 있는 작업이 없어요. 항목을 추가하거나 다른 화면을 연 뒤 다시 도움말을 눌러 주세요.' };
@@ -95,6 +95,10 @@ export function HelpOverlay({ session, onClose }: { session: Session; onClose: (
   }, [ready]);
 
   useLayoutEffect(() => {
+    if (reading.current) reading.current.scrollTop = 0;
+  }, [index, step.target]);
+
+  useLayoutEffect(() => {
     if (empty) {
       const measure=()=>setViewport(helpLayerRect(viewportRect(),layer.current?.getBoundingClientRect() ?? {x:0,y:0}));
       measure();
@@ -128,7 +132,7 @@ export function HelpOverlay({ session, onClose }: { session: Session; onClose: (
           const origin=layer.current?.getBoundingClientRect() ?? {x:0,y:0};
           setTarget(helpLayerRect(rect,origin));setViewport(helpLayerRect(visibleViewport,origin));setReadyTarget(element);setPositioned(true);
           if (card.current) {
-            const panel = card.current, content = panel.querySelector<HTMLElement>('.helpGuideContent');
+            const panel = card.current, content = reading.current;
             const style = getComputedStyle(panel);
             // A constrained flex box's scrollHeight feeds back its clipped height.
             // Measure the intrinsic children to retain the speech and character.
@@ -171,9 +175,10 @@ export function HelpOverlay({ session, onClose }: { session: Session; onClose: (
     </svg> : <div className="helpEmptyDim" aria-hidden="true" />}
     <section ref={card} className="helpGuideCard" data-placement={placement.side} style={{ left: placement.x, top: placement.y, width: placement.width, maxHeight: placement.height, visibility: empty || positioned ? 'visible' : 'hidden' } as CSSProperties}>
       <header><span aria-hidden="true">{empty ? '0 / 0' : `${index + 1} / ${steps.length}`}</span><span className="helpSrOnly" role="status" aria-live="polite" aria-atomic="true">{index + 1} / {steps.length}. {step.title}. {copy.line} {copy.instruction}</span><button type="button" aria-label="도움말 종료" onClick={onClose}><X size={20} aria-hidden="true" /></button></header>
-      <div className="helpGuideContent" tabIndex={0} role="region" aria-label="캐릭터 설명" key={step.id}>
-        <div className="helpCharacter" aria-hidden="true" data-facing={point.x < anchor.x ? 'left' : 'right'}><CharacterVisual definition={character.definition} stage={character.stage} affection={character.affection} expression={copy.tier >= 3 ? 'happy' : 'idle'} gomiMotion={copy.tier >= 4 ? 'paw-wave' : copy.tier >= 3 ? 'happy' : 'cynical'} reactionKey={index} /></div>
-        <div className="helpSpeech"><strong className="characterHelpName">{character.name}</strong><h3>{step.title}</h3><p className="helpVoice" data-affinity={copy.tier}>{copy.line}</p><p id="helpInstruction">{copy.instruction}</p></div>
+      <div ref={reading} className="helpGuideContent" tabIndex={0} role="region" aria-label="캐릭터 설명">
+        <div className="helpCharacter" aria-hidden="true"><HelpCharacterPortrait /></div>
+        <div className="helpGuideHeading"><strong className="characterHelpName">{character.name}</strong><h3>{step.title}</h3></div>
+        <div className="helpSpeech"><p id="helpInstruction">{copy.instruction}</p><p className="helpVoice" data-affinity={copy.tier}>{copy.line}</p></div>
       </div>
       <footer><button type="button" disabled={index === 0} onClick={() => move(-1)}><ChevronLeft size={16} aria-hidden="true" />이전</button>{!empty && <button type="button" className="helpSkip" onClick={() => move(1)}>건너뛰기</button>}<button type="button" className="primary" onClick={() => empty || index === steps.length - 1 ? onClose() : move(1)}>{empty || index === steps.length - 1 ? '마치기' : '다음'}<ChevronRight size={16} aria-hidden="true" /></button></footer>
     </section>

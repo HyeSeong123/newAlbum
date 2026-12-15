@@ -8,12 +8,35 @@ import { detectCatFrontFace } from './catFace';
 import catFaceCascade from './cat-face-cascade.json';
 import { foregroundDescriptors } from './foreground';
 const scope = self as unknown as DedicatedWorkerGlobalScope;
+const detectorModelScheme = 'pet-detector:';
+
+async function fetchPetModelFile(url: RequestInfo | URL, init?: RequestInit, options?: { isBinary?: boolean }) {
+  const response = await fetch(url, init);
+  if (!options?.isBinary) return response;
+  if (!response.ok) throw new Error(`Pet model weights could not be loaded (HTTP ${response.status}).`);
+
+  // TensorFlow waits for every shard's headers before calling arrayBuffer().
+  // Read each body now so backpressure cannot block the loopback server from sending the next response.
+  const bytes = await response.arrayBuffer();
+  response.arrayBuffer = async () => bytes;
+  return response;
+}
+
+// COCO-SSD accepts a model URL but no fetch options. Register its loader in this worker only.
+tf.io.registerLoadRouter(url => {
+  if (typeof url === 'string' && url.startsWith(detectorModelScheme)) {
+    return tf.io.http(url.slice(detectorModelScheme.length), { fetchFunc: fetchPetModelFile });
+  }
+  // TensorFlow's router registry accepts null for unmatched paths, but the type omits it.
+  return null as unknown as tf.io.IOHandler;
+});
+
 let models: Promise<{ detector: coco.ObjectDetection; embedding: tf.LayersModel }> | undefined;
 function loadModels(base: string) {
   return models ??= (async () => {
-    const detector = await coco.load({ modelUrl: `${base}detector/model.json` });
+    const detector = await coco.load({ modelUrl: `${detectorModelScheme}${base}detector/model.json` });
     try {
-      const original = await tf.loadLayersModel(`${base}embedding/model.json`);
+      const original = await tf.loadLayersModel(`${base}embedding/model.json`, { fetchFunc: fetchPetModelFile });
       const embedding = tf.model({ inputs: original.inputs, outputs: original.getLayer('global_average_pooling2d_1').output });
       return { detector, embedding };
     } catch (error) { detector.dispose(); throw error; }
