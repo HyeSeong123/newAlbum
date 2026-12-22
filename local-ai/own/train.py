@@ -79,6 +79,7 @@ def words(row, studio=False):
 def natural_gomi_rows(filename='gomi-natural-drafts.json',authorship='agent-authored-natural-v3'):
     drafts=read(HERE/filename)
     rows=[]
+    moods={'walk':'curious','treat':'delighted','meal':'delighted','play':'playful','rest':'sleepy'}
     for item in drafts['scenarios']:
         for name,affection in GOMI_TIERS:
             if name not in item.get('tiers',[name]):continue
@@ -92,7 +93,9 @@ def natural_gomi_rows(filename='gomi-natural-drafts.json',authorship='agent-auth
                          'condition':item.get('condition','normal'),'meaning':item['meaning'],
                          'reply':reply,'authorship':authorship,
                          'source':'local-ai/own/'+filename}
-                    row['mood']='sleepy' if item['sleeping'] else {'walk':'curious','treat':'delighted','meal':'delighted','play':'playful','rest':'sleepy'}.get(item['action'],'calm')
+                    row['mood']='sleepy' if item['sleeping'] else item.get('mood',moods.get(item['action'],'calm'))
+                    if 'styleTrait' in item:
+                        row['styleTrait']=item['styleTrait']
                     rows.append(row)
     repeats=drafts.get('repeat',1)
     if not isinstance(repeats,int) or not 1<=repeats<=4:raise ValueError('Draft weight must be 1–4')
@@ -177,7 +180,10 @@ def corpus(extra=None, destination=HERE/'corpus.json', five_levels=False):
     rows,quiet=spoken_rows(rows)
     if five_levels:
         rows.extend(extras)
-    excluded.extend({'id':row['id'],'reason':'latest user policy: normal Gomi below 60 is nonverbal; not a spoken learning target'} for row in quiet)
+    # Do not reopen the old eager low-affinity scenes. Teach invitations
+    # separately from touch, care and sleeping reactions.
+    rows.extend(natural_gomi_rows('gomi-invitations.json','agent-authored-gomi-invitations-v1'))
+    excluded.extend({'id':row['id'],'reason':'legacy low-affinity dialogue excluded; invitations use separate examples'} for row in quiet)
     # Original replies remain byte-preserved in the source. This model only
     # learns spoken words; annotations, role prompts and old model output are absent.
     dump(destination, {'rows':rows, 'excluded':excluded,
@@ -186,6 +192,7 @@ def corpus(extra=None, destination=HERE/'corpus.json', five_levels=False):
                     'naturalGomiDrafts':{'path':'local-ai/own/gomi-natural-drafts.json','sha256':sha(HERE/'gomi-natural-drafts.json')},
                     'bondedRefinement':{'path':'local-ai/own/gomi-bonded-refinement.json','sha256':sha(HERE/'gomi-bonded-refinement.json')},
                     'activityTurns':{'path':'local-ai/own/gomi-activity-turns.json','sha256':sha(HERE/'gomi-activity-turns.json')},
+                    'invitations':{'path':'local-ai/own/gomi-invitations.json','sha256':sha(HERE/'gomi-invitations.json')},
                     'extraTraining':extra_sources},
          'pretrainedParents':[], 'teacherModel':None,
          'dataAuthorship':'User-original verbatim rows and explicitly labeled AI coding-assistant drafts; not all human-authored or human-approved.'})
@@ -307,8 +314,8 @@ def train(args):
             'learningAlgorithmSha256':sha(HERE/'neural.py'),
             'seed':args.seed,'epochs':args.epochs,'rows':len(rows),'wordExamples':len(y),
             'speechPolicy':(('Dorongi only; Home drafts and user-provided scenes' if args.extra else 'Dorongi only; awake Home actions') if args.dorongi else
-                'explicit PC studio examples can teach short reactions at every affinity level' if five_levels else
-                'normal Gomi below affection 60 is nonverbal before inference; cold/unwell source exceptions preserved'),
+                'PC studio examples at all tiers; guarded low-affinity invitations for awake walks and available play' if five_levels else
+                'low-affinity Gomi responds to awake walks and available play; cold/unwell source exceptions preserved'),
             'parameters':sum(p.size for p in model.params.values()),'trainingSeconds':round(time.perf_counter()-started,3),
             'trainingLoss':loss_value, 'commercialLegalClearance':False},
     }

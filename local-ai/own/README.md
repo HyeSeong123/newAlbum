@@ -2,6 +2,18 @@
 
 현재 기본 AI는 이 폴더의 자체 학습기와 `src/features/characters/ownAi/`의 자체 추론기다. 가중치를 무작위로 초기화하고 다음 단어를 학습한다. 순전파·역전파·학습 갱신도 `neural.py`에 직접 구현했다. 외부 사전학습 가중치·어댑터·토크나이저·추론 엔진을 사용하지 않고, 학습과 앱 실행 중 모델 API를 호출하지 않는다. 학습 문장에는 사용자 원문과 이 작업의 AI 개발 도우미가 작성한 초안이 포함된다. 이전 모델의 생성 시험 결과를 학습하거나 초안을 사람이 작성·승인한 자료라고 표시하지 않는다. PC에서 NumPy는 행렬 곱셈 같은 수학 계산에만 사용하며 앱에는 포함하지 않는다. 일반 앱 라이브러리인 React·Tauri 등은 별도다.
 
+## 고미의 산책과 놀이
+
+깨어 있는 고미는 친밀도 60 미만에서도 산책이나 놀이를 권하면 짧게 대답할 수 있다. 0~19에서는 함께할 이유를 되묻고, 20~29에서는 거리를 둔 채 관심을 보이며, 30~59에서는 한 번만 해 보겠다는 식으로 조심스럽게 응한다. 평소 터치와 돌봄의 무언 반응은 유지한다. 홈의 함께 놀기는 깨어 있고 활력이 2 이상일 때만 열린다. 활력은 놀이를 시작하기 직전 값을 쓴다.
+
+`gomi-invitations.json`은 산책·자유 놀이·간식 든 손 찾기·터그 놀이·숨바꼭질별로 작성한 학습 예시다. 이전 사용자 대사와 다섯 단계 성격 설정을 포함해 현재 앱 모델을 다시 학습하려면 저장소 루트에서 다음 명령을 사용한다. 기본 학습기가 자동으로 읽는 개인용 `local-ai/own/user-examples.jsonl`이 있으면 이 자료도 함께 학습하므로 배포 전 입력을 확인한다.
+
+```powershell
+.\.venv\Scripts\python.exe local-ai/own/train.py --epochs 180 --studio-profiles local-ai/own/training/gomi-2026-12-06/profiles.json --extra local-ai/own/training/gomi-2026-12-06/examples.jsonl --output-dir local-ai/runs/gomi-invitations
+```
+
+이 명령은 `local-ai/runs/gomi-invitations`에 가중치와 검증 자료를 저장한다. 결과를 검토한 뒤 앱의 `src/features/characters/ownAi/model.json`과 학습 기록 `local-ai/own/corpus.json`, `local-ai/own/training-result.json`을 함께 갱신한다. `node scripts/prepare-own-character-ai.mjs`로 앱에 반영한 다음 `node scripts/evaluate-own-character-ai.mjs`로 확인한다. 평가는 실제 생성, 무언 반응, 선택 불가 상태를 따로 집계한다.
+
 ## PC 실행
 
 ### PC 학습실

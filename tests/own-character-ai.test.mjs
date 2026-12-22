@@ -55,6 +55,47 @@ test('Gomi games generate short trained reactions at each affinity and reject un
  }
 });
 
+test('guarded invitations are learned separately from bonded speech and survive repeated requests',()=>{
+ const ai=engine.loadOwnModel(model);
+ for(const [action,affection,hybrid] of [
+  ['play-tug',0,'내가 왜… 너랑 당기긴 싫어.'],
+  ['play-hide-and-seek',45,'숨바꼭질은 한 번만 더 불러 봐.'],
+  ['walk',0,'산책은 좋은데… 너랑 산책을 가?'],
+ ]){
+  assert.equal(engine.supportsOwnLine(ai,{...input,action,affection},hybrid),false);
+ }
+ const games=activities.GOMI_PLAY_CHOICES.map(({scene})=>[scene.id,scene.mood]);
+ for(const [action,mood] of [['walk','curious'],['play','playful'],...games]){
+  for(const affection of [0,19,20,29,30,59]){
+   const state={...input,action,mood,affection,energy:2,previous:[]};
+   for(let index=0;index<16;index++){
+    const line=engine.generateOwnLine(ai,state,20261215+index*7919);
+    assert.ok(engine.supportsOwnLine(ai,state,line));
+    assert.ok(!state.previous.slice(-3).includes(line));
+    assert.doesNotMatch(line,/집사|너니까|네 옆에 있을래|너랑 노는 게 좋아/);
+    state.previous.push(line);
+   }
+   assert.ok(new Set(state.previous).size>=6,action);
+   const guarded=state.previous.find(line=>/내가 왜/.test(line));
+   assert.ok(guarded,`${action} at ${affection} should sometimes question the invitation`);
+   for(const affection of [60,90])assert.equal(engine.supportsOwnLine(ai,{...state,affection},guarded),false);
+  }
+ }
+});
+
+test('low-energy awake walks stay trained even when play is unavailable',()=>{
+ const ai=engine.loadOwnModel(model);
+ for(const affection of [0,25,59])for(const energy of [0,1]){
+  const state={...input,action:'walk',mood:'curious',affection,energy,previous:[]};
+  for(let i=0;i<8;i++){
+   const line=engine.generateOwnLine(ai,state,125+i*97);
+   assert.ok(engine.supportsOwnLine(ai,state,line));
+   assert.ok(!state.previous.slice(-3).includes(line));
+   state.previous.push(line);
+  }
+ }
+});
+
 test('sleeping bonded Gomi keeps producing distinct reactions after repeated touches',()=>{
  const ai=engine.loadOwnModel(model);
  const previous=['조금 더 잘래. 더 잘래.','자는 동안은 조용히 말해줘.','나 졸리단 말이야. 더 잘래.',

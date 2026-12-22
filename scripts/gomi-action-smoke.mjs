@@ -114,7 +114,7 @@ export async function pressAndPaint(page,selector){
 /** Actual installed Home -> persisted relationship/state -> own Worker -> painted line. */
 export async function verifyInstalledGomiAction(page,output='test-results/android-smoke',{offline=true}={}){
  let previousAirplane,previousWifi,previousData;
- const records=[],foodBehaviour=[];
+ const records=[],foodBehaviour=[],invitations=[];
  try{
   if(offline){
    assert.match(await adb('get-serialno'),/^emulator-/,'Automatic radio controls are restricted to the CI emulator');
@@ -138,7 +138,10 @@ export async function verifyInstalledGomiAction(page,output='test-results/androi
   });
   const affection=await page.evaluate(async()=>(await window.__TAURI_INTERNALS__.invoke('sync_characters')).characters.find(row=>row.id==='gomi').affection);
   if(affection<59){
-   await page.evaluate(()=>sessionStorage.setItem('gomi:smoke-pose','awake'));
+   await page.evaluate(()=>{
+    sessionStorage.setItem('gomi:smoke-pose','awake');
+    localStorage.setItem('gamjassak:companion:v1:gomi',JSON.stringify({version:1,mood:'calm',energy:3,history:[]}));
+   });
    await page.reload();
    await page.waitForSelector('.homeMascot [data-motion="avoid"]');
    await installProbe(page);
@@ -150,6 +153,32 @@ export async function verifyInstalledGomiAction(page,output='test-results/androi
      Math.abs(new DOMMatrixReadOnly(getComputedStyle(body).transform).a-.88)<.002;
    });
    if(output){await mkdir(output,{recursive:true});await page.locator('.homeCompanion').screenshot({path:join(output,'gomi-retreat-look-back.png')});}
+   const button=name=>page.getByRole('button',{name,exact:true});
+   await button('함께하기').click();
+   const play=button('함께 놀기');
+   for(const [action,energy] of [['walk',3],['play',2]]){
+    if(action==='play'){
+     await play.click();
+     await button('자유 놀이').waitFor({state:'visible'});
+     assert.equal(await page.getByRole('group',{name:'놀이 선택'}).getByRole('button').count(),4);
+    }
+    await button(action==='walk'?'함께 산책':'자유 놀이').click();
+    const speech=page.locator('#homeMessage[data-source="on-device"]');
+    await speech.waitFor({state:'visible',timeout:5000});
+    const input=await page.evaluate(()=>window.__ownAiRequests.at(-1)?.input);
+    assert.equal(input.action,action);assert.equal(input.energy,energy);
+    assert.ok(input.affection<60&&!input.sleeping);
+    const line=await speech.innerText();
+    assert.deepEqual(reactionIssues(input,line),[]);
+    invitations.push({action,energy,affection:input.affection,line});
+   }
+   assert.ok(await play.isDisabled(),'A tired Gomi cannot open the play picker');
+   assert.equal(await page.getByRole('dialog').count(),0);
+   if(output)await page.locator('.homeCompanion').screenshot({path:join(output,'gomi-guarded-play.png')});
+   await button('함께 쉬기').click();
+   await page.waitForSelector('[data-help="companion-play"]:enabled');
+   assert.deepEqual(await page.evaluate(()=>window.__ownAiRequests.map(row=>row.input.action)),['walk','play']);
+   console.log('Offline Gomi invitations and play recovery',invitations);
   }
   const reset=async energy=>{
    await page.evaluate(energy=>{
@@ -167,6 +196,7 @@ export async function verifyInstalledGomiAction(page,output='test-results/androi
    await reset(energy);
    const affectionBefore=await page.evaluate(async()=>(await window.__TAURI_INTERNALS__.invoke('sync_characters')).characters.find(row=>row.id==='gomi').affection);
    await page.getByRole('button',{name:'함께하기',exact:true}).click();
+   assert.ok(await page.getByRole('button',{name:'함께 놀기',exact:true}).isDisabled(),'Sleeping Gomi cannot play');
    await page.evaluate(()=>{
     window.__ownMotionTrace=[];
     const capture=()=>{
@@ -218,10 +248,10 @@ export async function verifyInstalledGomiAction(page,output='test-results/androi
   await setup.getByRole('heading',{name:'곰고미 전용 AI가 준비됐어요',exact:true}).waitFor();assert.doesNotMatch(await setup.innerText(),/HyperCLOVA|Qwen|2\.5GB|Powered by/);
   if(output)await page.screenshot({path:join(output,'gomi-own-ai-setup.png')});
   await setup.getByRole('button',{name:'AI 반응 설정 닫기',exact:true}).click();
-  const evidence={model:proof.manifest.id,modelBytes:proof.modelBytes,modelSha256:proof.modelSha256,assetProof:proof,records,timings,quietTimings,foodBehaviour,
+  const evidence={model:proof.manifest.id,modelBytes:proof.modelBytes,modelSha256:proof.modelSha256,assetProof:proof,records,timings,quietTimings,foodBehaviour,invitations,
    airplaneModeEnabled:offline,wifiAndDataDisabled:offline,externalCharacterAiCalls:[],syntheticInput:true,phonePerformanceMeasured:false,
    offlinePageReload:offline,firstInteractionAfterReloadMs:records[0].elapsedMs,homePrewarmingEnabled:true,
-   scope:'Installed x86_64 emulator, eight sleep touches and two real snack buttons. Below 60: quiet outcomes with no inference. Bonded: complete generated speech after a render opportunity; speech timings are null if no speech is expected. Not Galaxy26 hardware. Meal is PC-tested; no meal button exists.'};
+   scope:'Installed x86_64 emulator. Awake invitations and play recovery are checked separately on a new relationship. Timed cases cover eight sleep touches and two snack offers. These stay quiet below 60 and produce speech when bonded. No physical phone timing.'};
   if(output){await mkdir(output,{recursive:true});await writeFile(join(output,'gomi-action-smoke.json'),JSON.stringify(evidence,null,2)+'\n');}
   return evidence;
  }catch(error){

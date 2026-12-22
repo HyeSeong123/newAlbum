@@ -25,10 +25,11 @@ if(existsSync(file)){
    if(sleeping&&action!=='rest')assert.ok(lines.every(line=>!line.includes('산책하자')&&!line.includes('놀자')),id);
   }
  });
- test('Gomi fallback agrees with wanting walks while other characters and sleep stay unchanged',()=>{
+ test('Gomi still likes walks but keeps some distance before bonding',()=>{
   for (const affection of [0,20,30,60,90]) {
     const lines=m.companionFallbackCandidates({gomi:true,affection,action:'walk',basis:'산책 가자.'});
     assert.ok(lines.length >= 7);
+    if(affection<60)assert.ok(lines.some(line=>line.includes('너랑?')||line.includes('내가 왜')));
     assert.ok(lines.every(line=>!/산책은 짧게|걷자고.*잠깐만|귀찮.*걷|덜 귀찮아|한 바퀴만/.test(line)),affection);
     const taps=m.companionFallbackCandidates({gomi:true,affection,action:'touch',basis:'어, 불렀어?',touchLines:['기존 대사']});
     assert.ok(taps.some(line=>line.includes('내가 부르면 바로 올 거지')||line.includes('같이 쉬자')));

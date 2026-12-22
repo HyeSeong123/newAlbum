@@ -15,7 +15,7 @@ const seed = Math.floor(Math.random() * 0x7fffffff) || 1;
 async function response(file) {
   try {
     const model = loadOwnModel(JSON.parse(await readFile(file, 'utf8')));
-    if (ownReplyMode(input) === 'nonverbal'
+    if (ownReplyMode(input) !== 'spoken'
         && (!model.shortReactions || !model.scenes.has(ownSceneKey(input, model.affinityLevels)))) {
       return { status: 'nonverbal' };
     }

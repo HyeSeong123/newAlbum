@@ -1,8 +1,8 @@
 import {modelUrl} from './ts-module-loader.mjs';
-const {gomiCanSpeak}=await import(await modelUrl(new URL('../src/features/characters/gomiBehavior.ts',import.meta.url)));
+const {gomiReplyMode}=await import(await modelUrl(new URL('../src/features/characters/companionActivities.ts',import.meta.url)));
 
-// PC and evaluation use the same bond threshold as Home. The user's existing
-// cold/unwell comfort examples remain available in the explicit PC commands.
+// Share Home's invitation and sleep rules. Keep the explicit PC comfort scenes.
 export function ownReplyMode(input){
- return input.characterId==='gomi'&&!gomiCanSpeak(input.affection)&&!['cold','unwell'].includes(input.condition)?'nonverbal':'spoken';
+ if(input.characterId!=='gomi'||['cold','unwell'].includes(input.condition))return 'spoken';
+ return gomiReplyMode(input.affection,input.action,input.sleeping,input.energy);
 }

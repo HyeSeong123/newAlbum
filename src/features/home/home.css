@@ -150,7 +150,8 @@
 .homeActivity { display: flex; min-width: 0; min-height: 48px; align-items: center; justify-content: center; gap: 8px; padding: 10px 8px; border: 1px solid #e0e4d8; border-radius: 9px; background: #f8f9f3; color: #455441; font-size: 13px; font-weight: 600; }
 .homeActivity svg { flex: none; }
 .homeActivity span { word-break: keep-all; overflow-wrap: anywhere; }
-.homeActivity:active, .homeActivity:hover { background: #e8efdc; }
+.homeActivity:enabled:active, .homeActivity:enabled:hover { background: #e8efdc; }
+.homePlayHint { grid-column: 1 / -1; margin: 0; color: #606a58; font-size: 13px; line-height: 1.5; text-align: center; word-break: keep-all; text-wrap: balance; }
 @media (max-width: 360px) {
   .homeActivitiesChoices { gap: 7px; padding: 9px; }
   .homeActivity { gap: 5px; font-size: 12px; }

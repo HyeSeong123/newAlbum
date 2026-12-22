@@ -1004,7 +1004,7 @@ try {
   console.log('Android installation, system-bar bounds (three-button and gesture), import controls, bound album, real folder picker/content URI copying, byte progress, warm resume, SQLite/calendar persistence and back navigation: OK');
   } else {
     await page.screenshot({ path:join(output, 'gomi-action-home.png') });
-    console.log('Signed APK installation and offline interaction outcomes under 1 second: quiet below 60, generated speech when bonded. Full unrelated UI regression was not requested.');
+    console.log('Signed APK verified offline. Guarded invitations, play availability, and timed sleep and snack reactions passed.');
   }
 } catch (error) {
   console.error(error);

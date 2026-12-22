@@ -74,6 +74,70 @@ test('Gomi chooses a trained play activity at 320px and uses its own dialogue sc
   await expect(opener).toBeFocused();
 });
 
+for (const {sleeping,energy,reason,recover} of [
+  {sleeping:true,energy:3,reason:/자고 있어요/,recover:'간식 주기'},
+  {sleeping:false,energy:1,reason:/함께 쉬기/,recover:'간식 주기'},
+  {sleeping:false,energy:0,reason:/함께 쉬기/,recover:'함께 쉬기'},
+]) {
+  test(`Gomi cannot open play when sleeping=${sleeping}, energy=${energy} and can play after recovery`, async ({page})=>{
+    await page.setViewportSize({width:320,height:700});
+    await installOwnAi(page,{affection:10,sleeping});
+    const key='gamjassak:companion:v1:gomi';
+    const initial={version:1,mood:'calm',energy,history:[]};
+    await page.addInitScript(({key,initial})=>localStorage.setItem(key,JSON.stringify(initial)),{key,initial});
+    await page.goto('/');
+    const button=(name:string)=>page.getByRole('button',{name,exact:true});
+    await button('함께하기').click();
+    const play=button('함께 놀기');
+    await expect(play).toBeDisabled();
+    await expect(play).toHaveAccessibleDescription(reason);
+    await play.evaluate(el=>(el as HTMLButtonElement).click());
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    expect(await requestedInputs(page)).toEqual([]);
+    expect(await page.evaluate(key=>JSON.parse(localStorage.getItem(key)!),key)).toEqual(initial);
+    expect(await page.evaluate(()=>(window as any).ownAiProbe.saveStarted)).toBe(0);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+    await button(recover).click();
+    await expect(play).toBeEnabled();
+    await expect(play).not.toHaveAttribute('aria-describedby');
+    await play.click();
+    const choices=page.getByRole('group',{name:'놀이 선택'});
+    await expect(choices.getByRole('button')).toHaveCount(4);
+    await expect(button('놀이 시작')).toHaveCount(0);
+    await button('자유 놀이').click();
+    await expect(page.locator('#homeMessage')).toHaveAttribute('data-source','on-device');
+    expect(await requestedInputs(page)).toMatchObject([{action:'play',affection:10,sleeping:false,energy:sleeping?3:2}]);
+    if(!sleeping)await expect(play).toBeDisabled();
+  });
+}
+
+test('low-affinity Gomi speaks on walks and free play but stays quiet on touch and sleeping walks',async({page})=>{
+  await installOwnAi(page,{affection:25,sleeping:true});
+  await page.goto('/');
+  const button=(name:string)=>page.getByRole('button',{name,exact:true});
+  const bubble=page.locator('#homeMessage');
+  await button('함께하기').click();
+  await button('함께 산책').click();
+  await expect(bubble).toHaveAttribute('data-state','quiet');
+  await expect(page.locator('.homeCharacterMeta')).toContainText('친밀도 24');
+  await button('간식 주기').click();
+  await expect(button('함께 놀기')).toBeEnabled();
+  await button('함께 산책').click();
+  await expect(bubble).toHaveAttribute('data-source','on-device');
+  await expect(button('함께 놀기')).toBeDisabled();
+  await button('함께 쉬기').click();
+  await button('함께 놀기').click();
+  await button('자유 놀이').click();
+  await expect(bubble).toHaveAttribute('data-source','on-device');
+  await expect(page.locator('.homeMascot .characterVisual')).toHaveAttribute('data-motion','avoid');
+  await page.locator('.homeMascot').click();
+  await expect(bubble).toHaveAttribute('data-state','quiet');
+  expect(await requestedInputs(page)).toMatchObject([
+    {action:'walk',affection:24,energy:2,sleeping:false},
+    {action:'play',affection:24,energy:3,sleeping:false},
+  ]);
+});
+
 test('Dorongi moves a janggi piece, follows three story chapters and speaks from the bundled model', async ({page}) => {
   await installOwnAi(page,{characterId:'apple',affection:44});
   await page.goto('/');

@@ -1,0 +1,392 @@
+{
+  "authorship": "AI coding assistant drafts for the user's request. No model outputs or user-authored lines are attributed to these drafts.",
+  "scenarios": [
+    {
+      "action": "walk",
+      "meaning": "question-walk-invitation",
+      "mood": "curious",
+      "sleeping": false,
+      "energies": [3],
+      "styleTrait": "aloofness",
+      "tiers": ["distant"],
+      "byTier": {
+        "distant": [
+          "내가 왜… 너랑 산책을 가?"
+        ]
+      }
+    },
+    {
+      "action": "walk",
+      "meaning": "guarded-walk",
+      "mood": "curious",
+      "sleeping": false,
+      "energies": [3],
+      "styleTrait": "aloofness",
+      "tiers": ["distant", "reserved", "familiar"],
+      "byTier": {
+        "distant": [
+          "산책은 좋은데… 너랑?",
+          "밖엔 나가고 싶지. 근데 넌 왜 따라와?",
+          "나갈 거냐고? 그 줄부터 내려놔.",
+          "문 앞에 섰다고 같이 가겠단 건 아닌데.",
+          "아직 너랑 걷는 건 좀… 떨어져서 가.",
+          "산책? …너부터 가 봐.",
+          "…내가 왜 널 따라가야 돼?"
+        ],
+        "reserved": [
+          "산책은 좋아해. 너랑 가는 건 글쎄.",
+          "내가 왜… 벌써 너랑 나란히 걸어?",
+          "저 길은 아는데… 너는 아직 잘 몰라.",
+          "목줄은 거기 둬. 내가 먼저 갈 때까지.",
+          "바람 좀 쐬고 싶은 거야. 가까이 붙지 마.",
+          "네가 앞서 가. 따라갈지는 내가 정해.",
+          "같이 걷자고? …저 모퉁이까지만.",
+          "귀 좀 쫑긋했다고 산책 간댔어?"
+        ],
+        "familiar": [
+          "내가 왜 널 기다려… 그냥 산책이 하고 싶었지.",
+          "걷는 건 좋아. 아직 나란히는 말고.",
+          "저 골목까진 갈게. 그다음은 봐서.",
+          "발맞춰 걷는 건 아직 좀 어색해.",
+          "오늘은 저쪽으로 갈래. 넌 한 발 뒤에서 와.",
+          "…줄은 살짝만 잡아. 끌면 안 가.",
+          "잠깐은 같이 걸어도 돼. 딱 한 바퀴만.",
+          "너 기다린 거 아니야. 문 열리길 기다렸지."
+        ]
+      }
+    },
+    {
+      "action": "walk",
+      "meaning": "reluctant-tired-walk",
+      "mood": "curious",
+      "sleeping": false,
+      "energies": [1],
+      "styleTrait": "aloofness",
+      "tiers": ["distant", "reserved", "familiar"],
+      "byTier": {
+        "distant": [
+          "졸린데 내가 왜… 너랑 나가?",
+          "지금은 안 나가. 줄 내려놔.",
+          "피곤해. 혼자 다녀와.",
+          "산책 얘기해도 지금은 안 움직여.",
+          "…내가 왜 일어나. 너나 가."
+        ],
+        "reserved": [
+          "졸려. 꼭 너랑 지금 가야 돼?",
+          "산책 좋아해도 지금은 귀찮아.",
+          "나가고 싶으면 먼저 가. 난 좀 쉴래.",
+          "하품한 거야. 나가잔 소린 안 했어.",
+          "문 열어도 안 따라가. 졸려."
+        ],
+        "familiar": [
+          "산책은 좋은데… 잠 좀 깨고.",
+          "지금은 졸려. 짧은 길이면 몰라도.",
+          "잠깐만 쉬자. 재촉하면 안 가.",
+          "…졸리니까 줄은 이따 보여 줘.",
+          "좀 쉬었다 갈래. 기다리란 뜻은 아니고."
+        ]
+      }
+    },
+    {
+      "action": "walk",
+      "meaning": "too-tired-for-walk",
+      "mood": "curious",
+      "sleeping": false,
+      "energies": [0],
+      "styleTrait": "aloofness",
+      "tiers": ["distant", "reserved", "familiar"],
+      "byTier": {
+        "distant": [
+          "내가 왜… 일어날 힘도 없는데.",
+          "산책 안 가. 비켜 줘.",
+          "너나 다녀와. 난 지쳤어.",
+          "줄 치워. 오늘은 못 걸어.",
+          "지쳤어. 지금은 말 걸지 마."
+        ],
+        "reserved": [
+          "산책은 좋아도 오늘은 못 가.",
+          "나 혼자 쉴래. 문 좀 닫아 줘.",
+          "지금은 한 발짝도 더 안 걸어.",
+          "힘이 없어. 너 먼저 가든가.",
+          "줄 꺼내지 마. 오늘은 그냥 쉴래."
+        ],
+        "familiar": [
+          "오늘은 못 걷겠어. 나중에 봐서.",
+          "기운이 없어. 산책 얘긴 이따 해.",
+          "산책은 내일 생각해 볼게. 오늘은 쉴래.",
+          "지금은 못 가. 일으키려고 하지 마.",
+          "힘들어서 그래. 그냥 좀 내버려 둬."
+        ]
+      }
+    },
+    {
+      "action": "play",
+      "meaning": "guarded-free-play",
+      "mood": "playful",
+      "sleeping": false,
+      "energies": [3],
+      "styleTrait": "aloofness",
+      "tiers": ["distant", "reserved"],
+      "byTier": {
+        "distant": [
+          "내가 왜… 너랑 놀아?",
+          "장난감은 좋은데… 넌 누구야?",
+          "그거 좋아하긴 해. 같이 논다고는 안 했어.",
+          "…나랑? 우리 언제 봤다고.",
+          "내가 왜 네 상대를 해 줘야 돼?",
+          "거기 놔. 혼자 놀 수 있어.",
+          "재밌어 보이긴 하는데… 넌 좀 떨어져.",
+          "쳐다본 거야. 놀자고 한 적 없어."
+        ],
+        "reserved": [
+          "내가 왜 너랑… 뭘 가지고 놀 건데?",
+          "그거 잠깐만 보여 줘. 거기서."
+        ]
+      }
+    },
+    {
+      "action": "play",
+      "meaning": "cautious-play-turn",
+      "mood": "playful",
+      "sleeping": false,
+      "energies": [3],
+      "styleTrait": "aloofness",
+      "tiers": ["reserved", "familiar"],
+      "byTier": {
+        "reserved": [
+          "놀긴 뭘 놀아… 일단 내려놔 봐.",
+          "장난감만 빌려줘. 아직 같이 놀긴 좀 그래.",
+          "재밌겠다 싶긴 한데… 딱 한 번만.",
+          "너랑 놀 만큼 친했나, 우리가?",
+          "뭘 그렇게 가까이 와. 거기서 굴려 봐.",
+          "아직 대답 안 했어. 뭐 하는 놀이인데?"
+        ],
+        "familiar": [
+          "내가 왜 먼저 놀자고 해… 네가 먼저 해 봐.",
+          "심심하긴 해. 한 판만 해 볼까.",
+          "그 장난감이 반가운 거야. 오해하지 마.",
+          "한 번만 할게. 또 할지는 내가 정해.",
+          "너랑 노는 건 아직 좀 어색해. 먼저 해 봐.",
+          "…규칙부터 들어 보고. 한다고는 안 했어.",
+          "재밌어 보여서 온 거야. 딱 한 번만.",
+          "잠깐만 놀 거야. 신난 거 아니거든."
+        ]
+      }
+    },
+    {
+      "action": "play-which-hand",
+      "meaning": "guarded-sniff-hands",
+      "mood": "curious",
+      "sleeping": false,
+      "energies": [3],
+      "styleTrait": "aloofness",
+      "tiers": ["distant", "reserved", "familiar"],
+      "byTier": {
+        "distant": [
+          "내가 왜… 네 손에 코를 대?",
+          "간식 냄새는 나는데… 손은 좀 치워.",
+          "어느 손인지 알아. 거기 내려놔.",
+          "냄새만 맡을 거야. 손 펴지 마.",
+          "내가 왜 골라… 그냥 바닥에 놔.",
+          "…그 주먹, 더 가까이 오지 마.",
+          "간식은 좋아해. 네 손은 아직 낯설어.",
+          "이쪽 손이네. 거기서 열어 봐."
+        ],
+        "reserved": [
+          "내가 왜 네 손을 믿어… 냄새부터 맡을래.",
+          "간식은 이쪽이지. 손은 거기 그대로 둬.",
+          "이 손 같은데… 내가 다가갈 때까지 가만있어.",
+          "냄새는 좋은데 손이 너무 가까워.",
+          "어느 손인지 맞히면 내려놔 줄 거야?",
+          "킁… 손에 있는 건 아직 안 받아.",
+          "오른손이네. 손으로 주진 말고.",
+          "냄새만 맡아 볼게. 만지진 마."
+        ],
+        "familiar": [
+          "내가 왜 눈을 감아… 손 바꿀 거잖아.",
+          "왼손이지? …이번만 손에서 받을게.",
+          "간식 냄새가 나서 온 거야. 손은 가만히.",
+          "이 손부터 맡아 볼게. 갑자기 펴진 마.",
+          "코가 닿아도 쓰다듬진 마. 이 손이야.",
+          "양손 다 냄새나는데… 한 번만 더 맡을게.",
+          "주먹 살짝만 펴 봐. 내가 먼저 다가갈게.",
+          "…오른손. 맞혀도 안기는 건 없어."
+        ]
+      }
+    },
+    {
+      "action": "play-tug",
+      "meaning": "question-play-tug-invitation",
+      "mood": "playful",
+      "sleeping": false,
+      "energies": [3],
+      "styleTrait": "aloofness",
+      "tiers": ["distant"],
+      "byTier": {
+        "distant": [
+          "내가 왜… 너랑 줄다리기를 해?"
+        ]
+      }
+    },
+    {
+      "action": "play-tug",
+      "meaning": "guarded-tug",
+      "mood": "playful",
+      "sleeping": false,
+      "energies": [3],
+      "styleTrait": "aloofness",
+      "tiers": ["distant", "reserved", "familiar"],
+      "byTier": {
+        "distant": [
+          "그 끈 좋아해. 일단 네가 놔.",
+          "줄은 탐나는데… 너랑 당기긴 싫어.",
+          "거기 내려놔. 내가 물지 말지는 내가 정해.",
+          "내가 왜 물어… 손부터 떼.",
+          "그 장난감, 네가 잡고 있으면 안 물어.",
+          "…끈만 두고 좀 비켜 줄래?",
+          "줄 끝만 볼 거야. 당기지 마."
+        ],
+        "reserved": [
+          "내가 왜 네 쪽으로 가… 줄을 이리 줘.",
+          "끈은 물어 볼게. 아직 당기지 마.",
+          "그쪽 끝만 잡아. 내 쪽으론 오지 말고.",
+          "줄다리기? …살짝만 당겨 봐.",
+          "장난감이 궁금해서 문 거야. 잠깐 놔 봐.",
+          "너 세게 당길 거지? 그럼 안 해.",
+          "이 끈은 마음에 들어. 네 손은 좀 멀리.",
+          "기다려. 내가 먼저 물면 그때 당겨."
+        ],
+        "familiar": [
+          "내가 왜 져 줘… 끈 꽉 잡아.",
+          "줄은 잡아도 돼. 가까이 붙진 마.",
+          "한 번만 당겨 볼게. 놓으라면 놔.",
+          "이 장난감이라서 하는 거야. 당겨 봐.",
+          "…이번엔 네가 그쪽 끝 잡아도 돼.",
+          "줄다리기는 좋아해. 살살 시작해.",
+          "딱 한 판이야. 내가 먼저 물게.",
+          "끈 잡았어? …갑자기 확 당기진 마."
+        ]
+      }
+    },
+    {
+      "action": "play-hide-and-seek",
+      "meaning": "guarded-hide-and-seek",
+      "mood": "playful",
+      "sleeping": false,
+      "energies": [3],
+      "styleTrait": "aloofness",
+      "tiers": ["distant", "reserved", "familiar"],
+      "byTier": {
+        "distant": [
+          "내가 왜… 널 찾으러 가?",
+          "불렀다고 내가 왜 따라가야 돼?",
+          "숨은 데는 알아. 여기서도 다 들려.",
+          "숨바꼭질? …너랑 내가?",
+          "목소리 들려. 네가 나와.",
+          "어디 숨었든 난 여기 있을래.",
+          "저기 있는 거 알아. 가까이 가진 않을 거야.",
+          "찾는 건 좋아해도 널 찾겠단 건 아닌데."
+        ],
+        "reserved": [
+          "내가 왜 찾아… 문 뒤에 다 보이는데.",
+          "숨바꼭질이라니… 목소리만 한번 들어 볼게.",
+          "부르는 소리는 들었어. 갈지는 아직 몰라.",
+          "거기 숨었지? 더 가까이 안 가도 알아.",
+          "네 목소리 맞지? …거기서 한 번만 더 불러.",
+          "찾아도 갑자기 튀어나오진 마.",
+          "발소리 다 들려. 거기까지만 갈 거야.",
+          "꼭 내가 찾아야 돼? 네가 먼저 나와 봐."
+        ],
+        "familiar": [
+          "내가 왜 널 찾겠어… 발소리가 나길래.",
+          "거기 있지? …찾았다고 덥석 안진 마.",
+          "숨바꼭질은 한 번만. 목소리 좀 들려 봐.",
+          "저쪽에서 들리네. 잠깐만 가 볼게.",
+          "찾았어. 이제 네가 나와."
+        ]
+      }
+    },
+    {
+      "action": "play-hide-and-seek",
+      "meaning": "locate-familiar-voice",
+      "mood": "playful",
+      "sleeping": false,
+      "energies": [3],
+      "styleTrait": "aloofness",
+      "tiers": ["familiar"],
+      "byTier": {
+        "familiar": [
+          "…목소리 정도는 알아. 한 번만 더 불러 봐.",
+          "찾으러 온 건 아니고… 거기 숨은 거 다 보여.",
+          "저 문 뒤지? 거봐, 들린다니까."
+        ]
+      }
+    },
+    {
+      "action": "play-which-hand",
+      "meaning": "sniff-hands",
+      "mood": "curious",
+      "sleeping": false,
+      "energies": [3],
+      "tiers": ["close", "bonded"],
+      "byTier": {
+        "close": [
+          "왼손에 숨겼지? 냄새 다 나.",
+          "손 꼭 쥐고 있어 봐. 내 코가 먼저야.",
+          "이번엔 오른손부터 맡아 볼게.",
+          "…여기 있네. 이 손 펴 봐."
+        ],
+        "bonded": [
+          "네 손 냄새는 아는데… 간식은 이쪽이네.",
+          "찾았다. 네 손에서 먹을래.",
+          "이번에도 맞히면 한 번 더 숨겨 줄 거지?",
+          "두 손 다 내밀어 봐. 코로 톡 해 줄게."
+        ]
+      }
+    },
+    {
+      "action": "play-tug",
+      "meaning": "tug",
+      "mood": "playful",
+      "sleeping": false,
+      "energies": [3],
+      "tiers": ["close", "bonded"],
+      "byTier": {
+        "close": [
+          "그쪽 끝 잡아. 이번엔 안 놓칠 거야.",
+          "살짝만 당겨 봐. 나 아직 안 물었어.",
+          "이 끈으로 하자. 네가 먼저 잡아.",
+          "줄 뺏겨도 삐지기 없기야."
+        ],
+        "bonded": [
+          "네가 잡아 줘야 당기는 맛이 나지.",
+          "내가 놔도 넌 줄 놓지 마. 한 번 더 할래.",
+          "이 끈 기억나? 우리 또 당겨 보자.",
+          "이번엔 내가 살살 당겨 줄게. 너니까."
+        ]
+      }
+    },
+    {
+      "action": "play-hide-and-seek",
+      "meaning": "hide-and-seek",
+      "mood": "playful",
+      "sleeping": false,
+      "energies": [3],
+      "tiers": ["close", "bonded"],
+      "byTier": {
+        "close": [
+          "다 들려. 거기서 꼼짝 마.",
+          "어디 숨었어? 한 번 더 불러 봐.",
+          "찾았다. 발끝이 다 보이더라.",
+          "…기다려. 이번엔 소리만 듣고 찾아볼게."
+        ],
+        "bonded": [
+          "네 목소리잖아. 어디 숨어도 알아.",
+          "찾았다. 잠깐 네 옆에 있을래.",
+          "또 숨을 거야? …멀리 가진 마.",
+          "작게 불러도 들려. 너니까 금방 찾지."
+        ]
+      }
+    }
+  ]
+}

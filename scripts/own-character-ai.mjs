@@ -21,7 +21,7 @@ if(process.argv.includes('--info')){
  if(once>=0){
    const input=parseOwnCommand(process.argv[once+1],characterId),started=performance.now();
    const source=ownReplyMode(input);
-   console.log(JSON.stringify({input,source,line:source==='nonverbal'?'':generateOwnLine(model,input),inferenceRequested:source!=='nonverbal',elapsedMs:performance.now()-started}));
+   console.log(JSON.stringify({input,source,line:source==='spoken'?generateOwnLine(model,input):'',inferenceRequested:source==='spoken',elapsedMs:performance.now()-started}));
  }else{
  const cli=createInterface({input:stdin,output:stdout});
  const previous=[];
@@ -33,7 +33,9 @@ if(process.argv.includes('--info')){
    const started=performance.now();
    try{
      const input=parseOwnCommand(text,characterId,previous);
-     if(ownReplyMode(input)==='nonverbal'){console.log('고미는 대꾸하지 않고 조용히 눈길을 돌립니다.');continue;}
+     const mode=ownReplyMode(input);
+     if(mode==='unavailable'){console.log('고미가 깨어 있고 활력이 2 이상일 때 놀 수 있어요.');continue;}
+     if(mode==='nonverbal'){console.log('고미는 대꾸하지 않고 조용히 눈길을 돌립니다.');continue;}
      const line=generateOwnLine(model,input);
      console.log(`${line}  (${(performance.now()-started).toFixed(1)}ms)`);previous.push(line);if(previous.length>24)previous.shift();
    }catch(error){console.error(String(error));}

@@ -144,8 +144,8 @@ test('Home companion actions expand, respond, remember locally and never award a
   await expect(actions.getByRole('button')).toHaveCount(6);
 
   await actions.getByRole('button', { name: '함께 산책' }).click();
-  await expect(speech).toHaveAttribute('data-state', 'quiet');
-  await expect(page.locator('.homeSpeech')).toHaveCount(0);
+  await expect(speech).toHaveAttribute('data-source', 'on-device');
+  await expect(speech).toContainText(/[가-힣]/);
   await expect(page.locator('.homeActivityMood')).toHaveCount(0);
   await expect(page.locator('.homeCharacterMeta')).toContainText('친밀도 0');
   let saved = await page.evaluate(() => JSON.parse(localStorage.getItem('gamjassak:companion:v1:gomi') || 'null'));

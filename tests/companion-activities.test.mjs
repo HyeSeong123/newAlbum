@@ -3,7 +3,7 @@ import test from "node:test";
 import { readFileSync } from "node:fs";
 import { modelUrl } from "../scripts/ts-module-loader.mjs";
 
-const { COMPANION_ACTIONS, companionActionLabel, companionDisturbsSleep, emptyCompanionMemory, performCompanionActivity, readCompanionMemory,
+const { COMPANION_ACTIONS, GOMI_PLAY_CHOICES, companionActionLabel, companionDisturbsSleep, emptyCompanionMemory, performCompanionActivity, readCompanionMemory,
   saveCompanionMemory, buildCompanionPrompt } = await import(await modelUrl("features/characters/companionActivities.ts"));
 const { generateCompanionLine, cleanCompanionGeneratedText } = await import(await modelUrl("features/characters/companionLlm.ts"));
 const definitions = JSON.parse(readFileSync(new URL("../src/features/characters/data/characterDefinitions.json", import.meta.url), "utf8"));
@@ -127,21 +127,41 @@ test("Gomi stays guarded at low affection and affectionate at high affection", (
   }
 });
 
-test("Gomi wants to go outside at every affection tier and stays bossy after repeated walks", () => {
+test("Gomi likes walks but keeps her distance until bonded, even on repeated walks", () => {
   const gomi = definitions[0];
   for (const affection of [0, 20, 30, 60, 90]) {
     const start = performCompanionActivity(gomi, emptyCompanionMemory(), "walk", affection, "2026-11-01");
-    assert.doesNotMatch(start.line, /나가기 싫어|한 바퀴만|산책.*귀찮|걷기.*귀찮/);
-    assert.match(start.line, /산책|나가|준비|기다리|갈 거|길 고/);
+    assert.doesNotMatch(start.line, /나가기 싫어|산책.*귀찮|걷기.*귀찮/);
     const repeated = performCompanionActivity(gomi, start.memory, "walk", affection, "2026-11-01");
-    assert.match(repeated.line, /나가|목줄|준비/);
+    if (affection < 60) {
+      assert.match(start.line, /너랑\?|먼저 가|떨어져/);
+      assert.doesNotMatch(repeated.line, /기다리게|앞장설게|준비/);
+    } else assert.match(repeated.line, /나가|목줄|준비/);
     assert.equal(repeated.memory.history.length, 2);
+  }
+});
+
+test("unavailable play never spends energy or records a choice, including stale game selections", () => {
+  for (const sleeping of [false, true]) for (const energy of [0,1,2,5]) {
+    const memory = {...emptyCompanionMemory(), energy};
+    for (const playChoice of [undefined, ...GOMI_PLAY_CHOICES]) {
+      const reply = performCompanionActivity(definitions[0], memory, "play", 15, "2026-12-15", {sleeping, playChoice});
+      if (sleeping || energy < 2) {
+        assert.equal(reply.memory, memory);
+        assert.equal(reply.aiAction, undefined);
+        assert.equal(reply.line, "");
+      } else {
+        assert.equal(reply.memory.energy, energy - 1);
+        assert.equal(reply.memory.history.length, 1);
+        assert.equal(reply.aiAction, playChoice?.scene.id);
+      }
+    }
   }
 });
 
 test("sleeping Gomi stays sleepy or irritated instead of accepting awake activities", () => {
   const gomi = definitions[0];
-  for (const action of ["walk", "pet", "play"]) {
+  for (const action of ["walk", "pet"]) {
     const reply = performCompanionActivity(gomi, emptyCompanionMemory(), action, 20, "2026-10-25", { sleeping:true });
     assert.equal(reply.memory.mood, "irritated", action);
     assert.equal(reply.memory.history.at(-1).action, action);

@@ -43,6 +43,21 @@ class OwnLearningChecks(unittest.TestCase):
         self.assertLess(after,before/2)
 
 class OwnTrainingContextChecks(unittest.TestCase):
+    def test_guarded_invitations_cover_awake_walks_and_playable_games(self):
+        rows=training.natural_gomi_rows('gomi-invitations.json','agent-authored-gomi-invitations-v1')
+        games=training.read(training.ROOT/'src/features/characters/data/gomiPlayActivities.json')
+        for tier in ['distant','reserved','familiar']:
+            for action in ['walk','play',*games]:
+                for fatigue in (['normal','low','exhausted'] if action=='walk' else ['normal']):
+                    key=f'gomi|{action}|{tier}|awake|normal|{fatigue}'
+                    examples=[row for row in rows if training.scene(row)==key]
+                    self.assertGreater(len({row['reply'] for row in examples}),3,key)
+                    if fatigue=='normal':
+                        self.assertTrue(any('내가 왜' in row['reply'] for row in examples),key)
+                    if action in games:
+                        self.assertEqual({row['mood'] for row in examples},{games[action]['mood']})
+        self.assertTrue(all(not row['sleeping'] and (row['action']=='walk' or row['energy']>=2) for row in rows))
+
     def test_quiet_normal_gomi_rows_are_not_positive_spoken_targets(self):
         low={'id':'quiet','characterId':'gomi','action':'touch','affection':59,'condition':'normal','reply':'왜 불러.'}
         close={**low,'id':'close','affection':60}
