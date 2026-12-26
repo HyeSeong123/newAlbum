@@ -7,6 +7,7 @@ export type OwnInput = {
 type Matrix={rows:number;cols:number;values:Float32Array};
 type Packed={shape:number[];values:string;scales:string};
 export type OwnModel={
+  affinityLevels?:5;shortReactions?:true;
   vocab:string[];tokenIds:Map<string,number>;features:Map<string,number>;characters:string[];actions:string[];
   weights:Record<string,Matrix>;grammars:Array<Map<number,Set<number>>>;scenes:Map<string,number[]>;
 };
@@ -24,11 +25,11 @@ function unpack(item:Packed|undefined,shape:number[]):Matrix{
   return {rows,cols,values};
 }
 export function loadOwnModel(raw:unknown):OwnModel{
-  const m=raw as {format?:string;context?:number;embedding?:number;hidden?:number;supportOrder?:number;
+  const m=raw as {affinityLevels?:5;shortReactions?:true;format?:string;context?:number;embedding?:number;hidden?:number;supportOrder?:number;
     vocab?:string[];features?:string[];characters?:string[];actions?:string[];grammars?:Array<Array<[number,number,number[]]>>;
     scenes?:Record<string,number[]>;weights?:Record<string,Packed>;
     provenance?:{initialization?:string;pretrainedParents?:string[];teacherModel?:string|null}};
-  if(!m||m.format!=="gomgomi-own-wordnet-v3"||m.context!==4||m.embedding!==24||m.hidden!==112||m.supportOrder!==2||
+  if(!m||(m.shortReactions!==undefined&&m.shortReactions!==true)||(m.affinityLevels!==undefined&&m.affinityLevels!==5)||m.format!=="gomgomi-own-wordnet-v3"||m.context!==4||m.embedding!==24||m.hidden!==112||m.supportOrder!==2||
     !Array.isArray(m.vocab)||m.vocab.length<10||m.vocab.length>5000||m.vocab.slice(0,4).join()!=="<bos>,<eos>,<pad>,<unk>"||
     new Set(m.vocab).size!==m.vocab.length||!Array.isArray(m.features)||new Set(m.features).size!==m.features.length||
     !Array.isArray(m.characters)||!Array.isArray(m.actions)||!Array.isArray(m.grammars)||!m.grammars.length||m.grammars.length>10000||
@@ -56,24 +57,24 @@ export function loadOwnModel(raw:unknown):OwnModel{
     scenes.set(key,ids);
   }
   if(!scenes.size||scenes.size>10000)throw invalid();
-  return {vocab:m.vocab,tokenIds:new Map(m.vocab.map((word,id)=>[word,id])),features:new Map(m.features.map((name,id)=>[name,id])),
+  return {affinityLevels:m.affinityLevels,shortReactions:m.shortReactions,vocab:m.vocab,tokenIds:new Map(m.vocab.map((word,id)=>[word,id])),features:new Map(m.features.map((name,id)=>[name,id])),
     characters:m.characters,actions:m.actions,weights,grammars,scenes};
 }
-function tier(input:OwnInput):string{
+function tier(input:OwnInput,levels?:5):string{
   const a=input.affection;
-  if(input.characterId==="gomi")return a>=90?"bonded":a>=60?"close":a>=30?"familiar":a>=20?"reserved":"distant";
+  if(levels===5||input.characterId==="gomi")return a>=90?"bonded":a>=60?"close":a>=30?"familiar":a>=20?"reserved":"distant";
   return a>=60?"close":a>=30?"familiar":"distant";
 }
 function energy(input:OwnInput):string{
   const value=input.energy??3;
   return value<=0?"exhausted":input.sleeping||value<=1?"low":"normal";
 }
-export function ownSceneKey(input:OwnInput):string{
-  return [input.characterId,input.action,tier(input),input.sleeping?"asleep":"awake",input.condition||"normal",energy(input)].join("|");
+export function ownSceneKey(input:OwnInput,levels?:5):string{
+  return [input.characterId,input.action,tier(input,levels),input.sleeping?"asleep":"awake",input.condition||"normal",energy(input)].join("|");
 }
-export function ownFeatureNames(input:OwnInput):string[]{
+export function ownFeatureNames(input:OwnInput,levels?:5):string[]{
   const state=input.sleeping?"asleep":"awake",condition=input.condition||"normal",fatigue=energy(input);
-  return ["character:"+input.characterId,"action:"+input.action,"tier:"+tier(input),"state:"+state,"condition:"+condition,
+  return ["character:"+input.characterId,"action:"+input.action,"tier:"+tier(input,levels),"state:"+state,"condition:"+condition,
     "mood:"+(input.mood||"calm"),"energy:"+fatigue,"scenario:"+input.action+"/"+state+"/"+condition+"/"+fatigue];
 }
 function conditioned(model:OwnModel,input:OwnInput){
@@ -81,7 +82,7 @@ function conditioned(model:OwnModel,input:OwnInput){
   if(!model.actions.includes(input.action))throw new Error("AI_ACTION_UNTRAINED");
   if(!Number.isFinite(input.affection)||input.affection<0||input.affection>100||
     !Number.isInteger(input.energy??3)||(input.energy??3)<0||(input.energy??3)>5)throw new Error("AI_STATE_INVALID");
-  const ids=ownFeatureNames(input).map(name=>{const id=model.features.get(name);if(id==null)throw new Error("AI_STATE_UNTRAINED:"+name);return id;});
+  const ids=ownFeatureNames(input,model.affinityLevels).map(name=>{const id=model.features.get(name);if(id==null)throw new Error("AI_STATE_UNTRAINED:"+name);return id;});
   const emb=new Float32Array(24),bias=new Float32Array(model.vocab.length);
   for(const id of ids){
     const e=model.weights["features.weight"].values,b=model.weights["feature_bias.weight"].values;
@@ -104,22 +105,25 @@ function scores(model:OwnModel,history:number[],state:ReturnType<typeof conditio
     let score=ob[id]+state.bias[id];for(let h=0;h<112;h++)score+=hidden[h]*ow[id*112+h];return {id,score};
   }).sort((a,b)=>b.score-a.score);
 }
-const tokens=(line:string)=>line.match(/[^\s.!?…]+|[.!?…]/gu)||[];
+const tokens=(line:string,shortReactions?:true)=>line.match(shortReactions?/[^\s.!?…]+|[.!?…]+/gu:/[^\s.!?…]+|[.!?…]/gu)||[];
 const normalized=(line:string)=>line.normalize("NFKC").replace(/[\p{P}\p{S}\s]/gu,"");
 const render=(words:string[])=>words.join(" ").replace(/\s+([.!?…])/g,"$1").trim();
 export function supportsOwnLine(model:OwnModel,input:OwnInput,line:string):boolean{
-  let groups=model.scenes.get(ownSceneKey(input))||[],a=0,b=0;
-  for(const token of [...tokens(line),"<eos>"]){
+  let groups=model.scenes.get(ownSceneKey(input,model.affinityLevels))||[],a=0,b=0;
+  for(const token of [...tokens(line,model.shortReactions),"<eos>"]){
     const next=model.tokenIds.get(token);if(next==null)return false;
     groups=groups.filter(id=>model.grammars[id].get(a*model.vocab.length+b)?.has(next));
     if(!groups.length)return false;a=b;b=next;
   }
   return true;
 }
-function acceptable(line:string, excluded:Set<string>):boolean{
-  if(!/[가-힣]/.test(line)||Array.from(line).length<4||Array.from(line).length>50||/[<>{}]|고미는|건드지/.test(line))return false;
-  if(excluded.has(normalized(line)))return false;
-  const sentences=line.match(/[^.!?]+[.!?]+|[^.!?]+$/gu)||[];
+function acceptable(line:string, excluded:Set<string>, shortReactions?:true):boolean{
+  const length=Array.from(line).length;
+  const pause=shortReactions&&/^[.!?…]+$/.test(line);
+  if((!pause&&!/[가-힣]/.test(line))||length<(shortReactions?1:4)||length>50||/[<>{}]|고미는|건드지/.test(line))return false;
+  if(excluded.has(normalized(line)||line))return false;
+  const sentenceText=shortReactions?line.replace(/\.{2,}|…+/gu,"…"):line;
+  const sentences=sentenceText.match(/[^.!?]+[.!?]+|[^.!?]+$/gu)||[];
   if(sentences.length>2)return false;
   if(sentences.length===2){
     const a=normalized(sentences[0]!),b=normalized(sentences[1]!);
@@ -129,7 +133,7 @@ function acceptable(line:string, excluded:Set<string>):boolean{
 }
 export function generateOwnLine(model:OwnModel,input:OwnInput,seed=Date.now(),cancelled=()=>false):string{
   if(cancelled())throw new Error("AI_CANCELLED");
-  const state=conditioned(model,input),initialGroups=model.scenes.get(ownSceneKey(input));
+  const state=conditioned(model,input),initialGroups=model.scenes.get(ownSceneKey(input,model.affinityLevels));
   if(!initialGroups)throw new Error("AI_SCENE_UNTRAINED");
   const started=performance.now();
   let randomState=(seed|0)||1,evaluated=0;
@@ -143,7 +147,7 @@ export function generateOwnLine(model:OwnModel,input:OwnInput,seed=Date.now(),ca
     for(const id of groups)for(const next of model.grammars[id].get(edge)||[])allowed.add(next);
     const count=words.filter(word=>/^[.!?]$/.test(word)).length;
     const candidates=scores(model,history,state,allowed).filter(({id})=>
-      id===1?words.length>=2:count<2&&!/[<>{}]|고미는|건드지/.test(model.vocab[id]));
+      id===1?words.length>=(model.shortReactions?1:2):(model.shortReactions||count<2)&&!/[<>{}]|고미는|건드지/.test(model.vocab[id]));
     // Keep every supported candidate: a top-k cutoff could hide all fresh
     // continuations after the recent-reply filter rejects common completions.
     while(candidates.length&&evaluated<256){
@@ -151,7 +155,7 @@ export function generateOwnLine(model:OwnModel,input:OwnInput,seed=Date.now(),ca
       let draw=random()*weights.reduce((sum,value)=>sum+value,0),selected=candidates.length-1;
       for(let i=0;i<candidates.length;i++){draw-=weights[i];if(draw<=0){selected=i;break;}}
       const chosen=candidates.splice(selected,1)[0].id;
-      if(chosen===1){const line=render(words);if(acceptable(line,excluded)&&supportsOwnLine(model,input,line))return line;continue;}
+      if(chosen===1){const line=render(words);if(acceptable(line,excluded,model.shortReactions)&&supportsOwnLine(model,input,line))return line;continue;}
       const next=[...words,model.vocab[chosen]];if(Array.from(render(next)).length>50)continue;
       const remaining=groups.filter(id=>model.grammars[id].get(edge)?.has(chosen));
       const line=decode([...history.slice(1),chosen],next,remaining,step+1);if(line)return line;
@@ -165,7 +169,7 @@ export function generateOwnLine(model:OwnModel,input:OwnInput,seed=Date.now(),ca
     const window = Math.min(size, previous.length);
     if (lastWindow === window) continue;
     lastWindow = window;
-    excluded = new Set(previous.slice(-size).map(normalized));
+    excluded = new Set(previous.slice(-size).map(line=>normalized(line)||line));
     evaluated = 0;
     const line = decode([0,0,0,0],[],initialGroups,0);
     if (line) return line;

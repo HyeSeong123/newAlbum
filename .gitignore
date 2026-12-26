@@ -84,3 +84,5 @@ public/models/native-dev/
 
 # Compact model weights are staged for builds, not stored in Git history.
 /models/gomi-action-v3/*.gguf
+
+/public/photo-text/

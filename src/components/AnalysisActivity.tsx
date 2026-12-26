@@ -1,3 +1,4 @@
+import { useAssistant } from "../features/memories/Assistant";
 import { useEffect, useRef, useState } from 'react';
 import { Check, LoaderCircle, Pause, Play, X } from 'lucide-react';
 import type { PersonAnalysisProgress } from '../features/people/PeopleView';
@@ -6,6 +7,7 @@ import './analysis-activity.css';
 
 /** A non-modal status panel: browsing and scrolling stay available. */
 export function AnalysisActivity({ person, pets, onShowResults }: { person: PersonAnalysisProgress | null; pets: PetAnalysis; onShowResults: (tab: 'people' | 'pets') => void }) {
+  const {enabled} = useAssistant();
   const [open, setOpen] = useState(false);
   const [dismissedPerson, setDismissedPerson] = useState('');
   const [personStarted, setPersonStarted] = useState(false);
@@ -29,7 +31,7 @@ export function AnalysisActivity({ person, pets, onShowResults }: { person: Pers
     document.addEventListener('pointerdown', outside);
     return () => document.removeEventListener('pointerdown', outside);
   }, [open]);
-  if (!showPerson && !showPets) return null;
+  if (!enabled || (!showPerson && !showPets)) return null;
   function close() { setOpen(false); trigger.current?.focus(); }
   return <div className="analysisActivity" data-help-dock ref={root} onKeyDown={event => { if (event.key === 'Escape' && open) { event.preventDefault(); event.stopPropagation(); close(); } }}>
     {open && <section id="analysisActivityPanel" className="analysisActivityPanel" data-help-dock role="region" aria-label="분석 진행상황">

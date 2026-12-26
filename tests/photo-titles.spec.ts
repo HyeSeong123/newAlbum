@@ -39,7 +39,7 @@ test.beforeEach(async ({ page }) => {
 test('title saves independently, appears above its own date and survives reopening', async ({ page }) => {
   const reader = page.getByRole('dialog', { name: '앨범 전체창' });
   const photo = reader.locator('.albumPhotoEntry').filter({ has: page.locator('[data-media-id="1"]') });
-  await expect(photo.locator('figcaption p')).toHaveCount(0);
+  await expect(photo.locator('figcaption p')).toHaveText('title-1.jpg');
   await photo.getByRole('button').click();
   const detail = page.getByRole('dialog', { name: '사진 상세', exact: true });
   const input = detail.getByRole('textbox', { name: '사진 제목', exact: true });
@@ -71,7 +71,7 @@ test('title saves independently, appears above its own date and survives reopeni
   await detail.getByRole('button', { name: '사진 제목 저장', exact: true }).click();
   await expect(detail.locator('.photoTitleForm').getByRole('status')).toHaveText('제목을 저장했습니다.');
   await detail.getByTitle('닫기', { exact: true }).click();
-  await expect(photo.locator('figcaption p')).toHaveCount(0);
+  await expect(photo.locator('figcaption p')).toHaveText('title-1.jpg');
   await expect(photo.locator('time')).toHaveText('2026.09.26');
 });
 

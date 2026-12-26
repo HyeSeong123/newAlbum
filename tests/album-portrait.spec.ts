@@ -35,8 +35,8 @@ test('portrait grids keep four uncropped photos per leaf through turns, detail a
     Object.defineProperty(window, '__TAURI_INTERNALS__', { value: {
       convertFileSrc: (path: string) => '/' + path.split('/').pop(),
       invoke: async (command: string) => command === 'list_media' ? media : command === 'list_albums' ? [
-        { id: 1, title: '세로 네 장', description: '', created_at: '2026-09-27', items: media },
-        { id: 2, title: '세로 다섯 장', description: '', created_at: '2026-09-27', items: media.slice(0, 5) },
+        { id: 13, title: '세로 네 장', description: '', created_at: '2026-09-27', items: media },
+        { id: 7, title: '세로 다섯 장', description: '', created_at: '2026-09-27', items: media.slice(0, 5) },
       ] : [],
     } });
   });
@@ -136,7 +136,7 @@ test('mixed orientations group four portraits and two landscapes without losing 
       convertFileSrc: (path: string) => `/${path.split('/').pop()}`,
       invoke: async (command: string) => {
         if (command === 'list_media') return media;
-        if (command === 'list_albums') return [{ id: 1, title: '세로와 가로', description: '', cover_color: '#8A2E35', created_at: '2026-09-20', items: media }];
+        if (command === 'list_albums') return [{ id: 2, title: '세로와 가로', description: '', cover_color: '#8A2E35', created_at: '2026-09-20', items: media }];
         return [];
       },
     } });
@@ -160,7 +160,7 @@ test('mixed orientations group four portraits and two landscapes without losing 
   await expect(right.locator('.albumPagePhoto')).toHaveCount(2);
   expect(await titles(left)).toEqual(['orientation-1.jpg 상세보기', 'orientation-5.jpg 상세보기', 'orientation-6.jpg 상세보기', 'orientation-7.jpg 상세보기']);
   expect(await titles(right)).toEqual(['orientation-2.jpg 상세보기', 'orientation-3.jpg 상세보기']);
-  await expect(page.locator('.albumPageCaption p')).toHaveText(['천천히 남겨둔 순간', '바다를 따라 걷던 오후', '잠시 쉬어간 곳']);
+  await expect(page.locator('.albumPageCaption p')).toHaveText(['천천히 남겨둔 순간', 'orientation-5.jpg', 'orientation-6.jpg', 'orientation-7.jpg', '바다를 따라 걷던 오후', '잠시 쉬어간 곳']);
   await expect(page.locator('.albumPageCaption time')).toHaveText(Array(6).fill('2026.09.20'));
   await page.locator('.albumBookBase, .albumPagePhoto img').evaluateAll((images: HTMLImageElement[]) => Promise.all(images.map((image) => image.decode())));
   for (const photo of await page.locator('.albumPagePhoto').all()) await expectUncroppedPhoto(photo);
@@ -368,7 +368,7 @@ test('phone single pages keep one, two and four photos with legible dates and na
     Object.defineProperty(window, '__TAURI_INTERNALS__', { value: {
       convertFileSrc: (path: string) => '/' + path.split('/').pop(),
       invoke: async (command: string) => command === 'list_media' ? media : command === 'list_albums' ?
-        [1, 2, 4, 8].map(count => ({ id: count, title: `${count}장 앨범`, description: '', created_at: '2026-09-21', items: media.slice(0, count) })) : [],
+        [1, 2, 4, 8].map(count => ({ id: count === 8 ? 7 : count, title: `${count}장 앨범`, description: '', created_at: '2026-09-21', items: media.slice(0, count) })) : [],
     } });
   });
   await page.goto('/');

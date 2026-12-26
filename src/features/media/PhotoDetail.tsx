@@ -1,3 +1,5 @@
+import { PhotoSuggestions } from "../memories/PhotoSuggestions";
+import { useAssistant } from "../memories/Assistant";
 import { useDialogFocus } from '../../hooks/useDialogFocus';
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type CSSProperties } from "react";
 import { ChevronLeft, ChevronRight, Download, Heart, LoaderCircle, Minus, Plus, RotateCcw, Star, Trash2, X, ZoomIn, ZoomOut } from "lucide-react";
@@ -31,6 +33,7 @@ export function DetailModal({
   onNext: () => void;
   onDelete?: () => Promise<boolean>;
 }) {
+  const {enabled} = useAssistant();
   const [zoomViewerOpen, setZoomViewerOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const deletionLock = useRef(false);
@@ -153,7 +156,7 @@ export function DetailModal({
                   ))}
                 </div>
               </section>
-              {item.fileType === "image" && isTauriRuntime() && <PetPhotoResults key={`pets-${item.id}`} item={item} />}
+              {enabled && item.fileType === "image" && isTauriRuntime() && <PetPhotoResults key={`pets-${item.id}`} item={item} />}
               <dl className="photoMetadata">
                 <div><dt>촬영일</dt><dd>{item.takenAt?.replaceAll("-", ".") ?? "날짜 없음"}</dd></div>
                 {item.latitude != null && item.longitude != null && <div><dt>원본 GPS</dt><dd>{item.latitude.toFixed(5)}, {item.longitude.toFixed(5)}</dd></div>}
@@ -172,6 +175,7 @@ export function DetailModal({
 }
 
 function PhotoTitleEditor({ item, onSave }: { item: MediaItem; onSave: (id: string, title: string) => Promise<void> }) {
+  const {enabled} = useAssistant();
   const [draft, setDraft] = useState(item.title ?? "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -193,7 +197,7 @@ function PhotoTitleEditor({ item, onSave }: { item: MediaItem; onSave: (id: stri
     } finally { busy.current = false; setSaving(false); }
   }
 
-  return <form className="photoTitleForm" onSubmit={(event) => void submit(event)}>
+  return <><form className="photoTitleForm" onSubmit={(event) => void submit(event)}>
     <label htmlFor="photoTitleInput">제목</label>
     <div className="photoTitleControls">
       <input id="photoTitleInput" aria-label="사진 제목" type="text" maxLength={120} value={draft} disabled={saving}
@@ -204,7 +208,13 @@ function PhotoTitleEditor({ item, onSave }: { item: MediaItem; onSave: (id: stri
     </div>
     {error && <p className="photoTitleError" role="alert">{error}</p>}
     {notice && <p role="status">{notice}</p>}
-  </form>;
+  </form>
+  {enabled && item.fileType==="image" && <PhotoSuggestions item={item} useTitle={value=>{
+    if (saving || (draft.trim() && draft!==value && !window.confirm("현재 제목 칸을 바꿀까요? 제목 저장을 눌러야 사진에 반영돼요."))) return;
+    setDraft(value); setNotice("제목을 확인하고 저장을 눌러 주세요.");
+    document.getElementById("photoTitleInput")?.focus();
+  }} />}
+  </>;
 }
 
 function PhotoZoomViewer({ item, onClose }: { item: MediaItem; onClose: () => void }) {

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { BookOpen, FileText } from "lucide-react";
 import type { AlbumContent, MediaItem } from "../../../types/media";
 import { moveContent } from "../albumContent";
+import { PageIdeas } from "../../memories/WritingIdeas";
 import { MediaVisual } from "../../../components/MediaVisual";
 import "./written-page.css";
 
@@ -70,6 +71,7 @@ export function AlbumContentEditor({ contents, items, onChange, selectedId }: {
         <div className="albumWritingFields">
           <div className="albumWritingField"><label htmlFor={`page-title-${active.id}`}>{name} 제목</label><input id={`page-title-${active.id}`} maxLength={120} value={active.title} placeholder={active.kind === "CHAPTER" ? "예: 첫 번째 여행" : "예: 오래 기억하고 싶은 하루"} onChange={event => edit({ title: event.target.value })} /></div>
           <div className="albumWritingField"><label htmlFor={`page-body-${active.id}`}>{active.kind === "CHAPTER" ? "부제목 또는 설명" : "편지 내용"}</label><textarea id={`page-body-${active.id}`} maxLength={4000} value={active.body} placeholder={active.kind === "CHAPTER" ? "이 장면을 소개하는 짧은 글을 적어보세요." : "이때 느꼈던 마음과 기억을 편하게 적어보세요."} onChange={event => edit({ body: event.target.value })} /></div>
+          <PageIdeas items={items} active={active} onChange={edit} />
           <small className="albumWritingCount">{active.body.length} / 4,000자</small>
         </div>
       </div>

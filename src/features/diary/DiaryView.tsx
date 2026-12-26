@@ -1,3 +1,5 @@
+import { DiaryIdeas } from "../memories/WritingIdeas";
+import { Introduce } from "../albums/AlbumIntroductionDialog";
 import { EntitySelectionBar } from '../entities/EntitySelectionBar';
 import { useBackAction } from '../../hooks/useBackAction';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
@@ -24,16 +26,19 @@ const weathers = ["맑음", "흐림", "비", "눈", "바람"];
 const weatherIcons = { 맑음: Sun, 흐림: Cloud, 비: CloudRain, 눈: CloudSnow, 바람: Wind };
 function Weather({ value }: { value: string }) { const Icon = weatherIcons[value as keyof typeof weatherIcons] ?? Sun; return <Icon size={17} aria-hidden="true" />; }
 
-export function DiaryView({ entries, albums, query = "", onQueryChange, onSave, onAssign, onDelete, onPhotosImported, error }: {
-  entries: DiaryEntry[]; albums: SavedAlbum[]; query?: string; onQueryChange: (query: string) => void;
+function blankDiary(albumId: number | null = null): DiaryEntry {
+  return { id: 0, date: localDateKey(new Date()), title: "", body: "", mood: "평온", weather: "맑음", album_id: albumId, photos: [] };
+}
+
+export function DiaryView({ entries, readId, albums, initialAlbumId, query = "", onQueryChange, onSave, onAssign, onDelete, onPhotosImported, error }: {
+  readId?: number; entries: DiaryEntry[]; albums: SavedAlbum[]; initialAlbumId?: number; query?: string; onQueryChange: (query: string) => void;
   onSave: (entry: DiaryEntry) => Promise<void>; onAssign: (ids: number[], albumId: number | null) => Promise<void>;
   onDelete: (id: number) => Promise<void>; onPhotosImported?: () => Promise<void>; error: string;
 }) {
-  const blank = (): DiaryEntry => ({ id: 0, date: localDateKey(new Date()), title: "", body: "", mood: "평온", weather: "맑음", album_id: null, photos: [] });
-  const [draft, setDraft] = useState<DiaryEntry | null>(null);
-  const [readingId, setReadingId] = useState<number | null>(null);
+  const [draft, setDraft] = useState<DiaryEntry | null>(() => initialAlbumId ? blankDiary(initialAlbumId) : null);
+  const [readingId, setReadingId] = useState<number | null>(readId ?? null);
   const reading = entries.find(entry => entry.id === readingId);
-  const original = useRef("");
+  const original = useRef(draft ? JSON.stringify(draft) : "");
   const [month, setMonth] = useState("");
   const monthTouched = useRef(false);
   const [selecting, setSelecting] = useState(false);
@@ -128,7 +133,7 @@ export function DiaryView({ entries, albums, query = "", onQueryChange, onSave, 
     <header className="diaryHeading">
       <div className="diaryHeadingCopy"><span className="diaryEyebrow">곰고미 · 하루의 기록</span><h1>나의 일기장</h1></div>
       <div className="diaryHeadingActions">
-        <button className="diaryPrimary" onClick={() => open(blank())} disabled={!!error}><Pencil size={16} />일기 쓰기</button>
+        <button className="diaryPrimary" onClick={() => open(blankDiary())} disabled={!!error}><Pencil size={16} />일기 쓰기</button>
       </div>
     </header>
     <label className="diarySearch"><Search size={17} /><input aria-label="일기 검색" placeholder="일기 검색" value={query} onChange={e => changeQuery(e.target.value)} />{query && <button type="button" aria-label="검색 지우기" onClick={() => changeQuery("")}><X size={15} /></button>}</label>
@@ -146,7 +151,7 @@ export function DiaryView({ entries, albums, query = "", onQueryChange, onSave, 
       <h2>{!entries.length ? "아직 펼치지 않은 첫 페이지" : query ? "찾는 이야기가 없어요" : "이번 달은 아직 빈 페이지예요"}</h2>
       <p>{!entries.length ? "오늘의 마음과 사진을 한 장씩 남겨 보세요." : query ? "다른 단어로 일기를 찾아보세요." : "오늘의 기록을 남기거나 다른 달의 일기를 펼쳐 보세요."}</p>
       <div className="diaryEmptyLines" aria-hidden="true" />
-      {!entries.length && <button className="diaryPrimary" onClick={() => open(blank())}><Pencil size={16} />첫 일기 쓰기</button>}
+      {!entries.length && <button className="diaryPrimary" onClick={() => open(blankDiary())}><Pencil size={16} />첫 일기 쓰기</button>}
     </section>}
     <div className="diaryCards">{visible.map(entry => <article key={entry.id} className={`diaryCard${selected.includes(entry.id) ? " isSelected" : ""}`}>
       <Bookmark className="diaryBookmark" size={28} fill="currentColor" strokeWidth={0} aria-hidden="true" />
@@ -171,6 +176,7 @@ export function DiaryView({ entries, albums, query = "", onQueryChange, onSave, 
           <div className="diaryAttachmentList">{photos.map((photo, index) => <div className="diaryAttachmentPrint" key={photo.id}><DiaryPhoto photo={photo} /><button type="button" className="diaryRemovePhoto" aria-label={`${index + 1}번째 사진 첨부 해제`} onClick={() => updateDraft({ photos: photos.filter(p => p.id !== photo.id) })}><X size={14} /></button></div>)}{photos.length < MAX_DIARY_PHOTOS && <button type="button" className="diaryAddPhoto" onClick={addPhotos} aria-label="일기 사진 추가"><Plus size={22} /><span>{adding ? "사진을 가져오는 중" : "사진 추가"}</span></button>}</div>
           <p className="diaryPhotoHint" aria-live="polite">{adding ? "사진을 가져오고 있어요." : photos.length === MAX_DIARY_PHOTOS ? "사진 6장을 모두 담았어요. 바꾸려면 사진을 먼저 빼 주세요." : "사진은 최대 6장까지 첨부할 수 있어요."}</p>
         </div>
+        <DiaryIdeas draft={draft} />
         <label className="diaryAlbumChoice">담을 앨범<select aria-label="앨범" value={draft.album_id ?? ""} onChange={e => updateDraft({ album_id: e.target.value ? Number(e.target.value) : null })}><option value="">내 일기장</option>{albums.map(a => <option key={a.id} value={a.id}>{a.title}</option>)}</select></label>
         {draftError && <p className="diaryNotice diaryError" role="alert">{draftError}</p>}
         </div></div>
@@ -198,6 +204,7 @@ function DiaryReadDialog({ entry, albumTitle, notice, onClose, onEdit }: {
           {entry.photos.map(photo => <div className="diaryReadPhoto" key={photo.id}><DiaryPhoto photo={photo} /></div>)}
         </section>}
         <p className="diaryReadAlbum"><Bookmark size={16} aria-hidden="true" />{albumTitle ?? "내 일기장"}</p>
+        <Introduce source={{kind:"diary",diary:entry}} />
         {notice && <p className="diaryNotice" role="status">{notice}</p>}
       </article>
       <footer className="diaryDialogActions"><button className="diaryCancel" type="button" onClick={onClose}>닫기</button><button className="diaryPrimary" type="button" onClick={onEdit}><Pencil size={16} />일기 수정</button></footer>

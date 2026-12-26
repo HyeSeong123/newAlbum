@@ -299,7 +299,7 @@ for (const failRegion of [false, true]) {
     await expect(dialog.getByLabel('가져올 기록의 시군구')).toBeDisabled();
     await dialog.getByRole('button', { name:'폴더 선택' }).click();
     await expect(dialog).toBeHidden();
-    await page.getByRole('button', { name:'기록 1개 더보기', exact:true }).click();
+    await expect(page.getByLabel('정렬 기준')).toHaveValue('registered-desc');
     await expect(page.locator('.mediaTile')).toHaveCount(4);
     expect(JSON.parse((await page.locator('html').getAttribute('data-assigned-import-region'))!)).toEqual({ ids:[2,3], regionCode:'KR-50', district:'', country:'', city:'' });
     if (failRegion) await expect(page.getByRole('alert')).toContainText('촬영 지역을 저장하지 못했습니다');

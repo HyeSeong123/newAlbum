@@ -110,7 +110,7 @@
 .homeActivityDialogContent { display: grid; gap: 14px; overflow-y: auto; overscroll-behavior: contain; padding: 16px; }
 .homeActivityDialog .homeActivityDialogContent button { min-height: 48px; }
 .homeActivityPicker { display: grid; gap: 8px; width: 100%; }
-.homeActivityPicker button { justify-content: flex-start; }
+.homeActivityPicker button { justify-content: flex-start; text-align: start; }
 .homeInlineScene { width: min(100%, 350px); }
 .homeInlineScene .homeActivityScene { padding: 4px 0 8px; border: 0; background: transparent; }
 .homeInlineScene .homeActivityProp { font-size: 27px; }

@@ -76,7 +76,8 @@ test('unbonded Gomi completes touch, Enter and Space silently without requesting
     await expect.poll(async () => Number(await speech.getAttribute('data-response-id'))).toBeGreaterThan(previous);
     await expect(page.locator('.homeSpeech')).toHaveCount(0);
   }
-  expect(requests.filter(url => !url.startsWith('http://127.0.0.1:5173/'))).toEqual([]);
+  const appOrigin = new URL(page.url()).origin;
+  expect(requests.filter(url => new URL(url).origin !== appOrigin)).toEqual([]);
   expect(await page.evaluate(() => (window as any).__homeAiInputs)).toEqual([]);
 });
 

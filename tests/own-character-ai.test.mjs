@@ -42,12 +42,16 @@ test('generation supports cancellation before any work',()=>{
  const ai=engine.loadOwnModel(model);
  assert.throws(()=>engine.generateOwnLine(ai,input,1,()=>true),/AI_CANCELLED/);
 });
-test('normal unbonded Gomi has no spoken scene to accidentally infer',()=>{
+test('Gomi games generate short trained reactions at each affinity and reject untrained sleep scenes',()=>{
  const ai=engine.loadOwnModel(model);
- for(const affection of [0,19,20,29,30,59])for(const action of model.actions)for(const sleeping of [false,true]){
-  const state={...input,affection,action,sleeping,energy:1};
-  assert.equal(ai.scenes.has(engine.ownSceneKey(state)),false);
-  assert.throws(()=>engine.generateOwnLine(ai,state,5),/AI_SCENE_UNTRAINED/);
+ for(const choice of activities.GOMI_PLAY_CHOICES)for(const affection of [10,25,45,75,95]){
+  const state={...input,action:choice.scene.id,mood:choice.scene.mood,affection};
+  const line=engine.generateOwnLine(ai,state,5);
+  assert.ok(engine.supportsOwnLine(ai,state,line));
+  assert.ok(line.length>0&&line.length<=50);
+  const asleep={...state,sleeping:true,energy:1};
+  assert.equal(ai.scenes.has(engine.ownSceneKey(asleep,ai.affinityLevels)),false);
+  assert.throws(()=>engine.generateOwnLine(ai,asleep,5),/AI_SCENE_UNTRAINED|AI_STATE_UNTRAINED/);
  }
 });
 
@@ -97,7 +101,7 @@ test('sleepy food approach and exhausted continued sleep differ at every persona
    assert.match(line,/먹|간식|밥|갈게|가고|가서|줘|놓아|기다려/);
    assert.ok(!recent.includes(line));recent.push(line);if(recent.length>12)recent.shift();
    const tired=engine.generateOwnLine(ai,{...state,energy:0,previous:[]},8811+index*31);
-   assert.match(tired,/잘|자고|자게|잠|졸|피곤|나중|이따|일어나면|깨면|깬 다음|못 일어나|조금 뒤/);
+   assert.match(tired,/잘|자고|자게|자도|잠|졸|피곤|나중|이따|일어나면|깨면|깬 다음|못 일어나|조금 뒤/);
    assert.doesNotMatch(tired,/먹으러 갈게|지금 먹을래|일어날게|먹자|같이 해볼까|놀자/);
    assert.notEqual(tired,line);
   }

@@ -196,7 +196,7 @@ export async function verifyInstalledGomiAction(page,output='test-results/androi
    if(energy){assert.deepEqual(motionSequence.slice(0,2),['sleep-curled-peek','rest-front']);assert.ok(['avoid','idle','cynical'].includes(motionSequence.at(-1)));}
    else assert.deepEqual(motionSequence,['sleep-curled']);
    foodBehaviour.push({energy,source:record.source,line:record.line,elapsedMs:record.elapsedMs,motionSequence,motionTrace,memory:snapshot.memory,affectionBefore,affectionAfter:snapshot.affection});
-   await page.getByRole('button',{name:'함께하기 닫기',exact:true}).click();
+   assert.equal(await page.getByRole('button',{name:'함께하기 닫기',exact:true}).count(),0,'Snack reactions stay on the home screen');
   }
   assert.equal(records.length,10,'All eight touches and two snack actions must complete');
   const spoken=records.filter(row=>row.source==='on-device');

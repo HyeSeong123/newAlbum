@@ -2,14 +2,15 @@ import { EntitySelectionBar } from '../entities/EntitySelectionBar';
 import { useBackAction } from '../../hooks/useBackAction';
 import { useRowSelection } from '../../hooks/useRowSelection';
 import { useEffect, useMemo, useRef, useState } from "react";
-import { BookPlus, Check, CheckSquare, FolderOutput, MoreHorizontal, Pencil, Trash2, X } from "lucide-react";
+import { BookOpen, BookPlus, Check, CheckSquare, FolderOutput, MoreHorizontal, NotebookPen, Pencil, Trash2, X } from "lucide-react";
 import type { MediaItem, SavedAlbum } from "../../types/media";
 import { EmptyState } from "../../components/MediaVisual";
-import { albumContents } from "./albumContent";
+import { albumContents, albumReadingContents } from "./albumContent";
 import { AlbumCover } from "./AlbumCover";
 import { ActionMenu } from "../../components/ActionMenu";
 import { ExportModal } from "../../components/ExportModal";
 import { mediaSummary } from "../media/journalModel";
+import { Introduce } from "./AlbumIntroductionDialog";
 import { AlbumFullscreenReader } from "./AlbumReader";
 import type { DiaryEntry } from "../diary/DiaryView";
 import { AlbumWrittenEditor, type WrittenRequest } from "./chapter/AlbumWrittenEditor";
@@ -17,6 +18,8 @@ import { AlbumEditor, type AlbumEditorSection } from "./AlbumEditor";
 
 export function SavedAlbumsView({
   albums,
+  createdAlbumId, readId,
+  onWriteDiary,
   diaries = [],
   onOpen,
   onSave,
@@ -25,6 +28,8 @@ export function SavedAlbumsView({
   query = "",
 }: {
   albums: SavedAlbum[];
+  createdAlbumId?: string; readId?: string;
+  onWriteDiary: (id: number) => void;
   diaries?: DiaryEntry[];
   onOpen: (item: MediaItem, collection?: MediaItem[]) => void;
   onSave: (album: SavedAlbum) => Promise<void>;
@@ -32,7 +37,8 @@ export function SavedAlbumsView({
   onNewAlbum: () => void;
   query?: string;
 }) {
-  const [activeAlbumId, setActiveAlbumId] = useState<string | null>(null);
+  const [activeAlbumId, setActiveAlbumId] = useState<string | null>(readId ?? null);
+  const newAlbum = albums.find(album => album.id === createdAlbumId);
   const activeAlbum = albums.find((album) => album.id === activeAlbumId);
   const [editing, setEditing] = useState<{ album: SavedAlbum; section: AlbumEditorSection } | null>(null);
   const openEditor = (album: SavedAlbum, section: AlbumEditorSection = "details") => setEditing({ album, section });
@@ -68,7 +74,13 @@ export function SavedAlbumsView({
 
   return (
     <div className="savedAlbums">
-      <p className="savedAlbumsIntro">소중한 순간을 한 권씩 모아 두세요.</p>
+      {newAlbum && !selecting ? <div className="albumCreated">
+        <p role="status">‘{newAlbum.title}’ 앨범을 만들었어요.</p>
+        <div className="albumCreatedActions">
+          <button onClick={() => setActiveAlbumId(newAlbum.id)}><BookOpen size={17} />앨범 열기</button>
+          {/^[1-9]\d*$/.test(newAlbum.id) && <button onClick={() => onWriteDiary(Number(newAlbum.id))}><NotebookPen size={17} />일기 쓰기</button>}
+        </div>
+      </div> : <p className="savedAlbumsIntro">소중한 순간을 한 권씩 모아 두세요.</p>}
       <div className="panelHeader">
         <label className="albumSort"><select aria-label="앨범 정렬" value={sort} onChange={(event) => setSort(event.target.value as typeof sort)}><option value="recent">최근 만든 순</option><option value="old">오래된 순</option><option value="name">이름순</option></select></label>
         <div className="albumActions">
@@ -99,6 +111,7 @@ export function SavedAlbumsView({
               <div className="savedAlbumInfo"><button className="savedAlbumTitle" disabled={busy} onClick={() => selecting ? setChosen(current => current.includes(album.id) ? current.filter(id => id !== album.id) : [...current, album.id]) : setActiveAlbumId(album.id)}>{album.title}</button><span className="savedAlbumMeta">{mediaSummary(album.items)}{diaries.some(d => d.album_id === Number(album.id)) && ` · 일기 ${diaries.filter(d => d.album_id === Number(album.id)).length}편`}</span></div>
               {!selecting && <ActionMenu label={`${album.title} 앨범 메뉴`} icon={<MoreHorizontal size={20} />} disabled={busy} actions={[
                 { label: "앨범 수정", icon: <Pencil size={16} />, onSelect: () => openEditor(album) },
+                ...(/^[1-9]\d*$/.test(album.id) ? [{ label: "이 앨범에 일기 쓰기", icon: <NotebookPen size={16} />, onSelect: () => onWriteDiary(Number(album.id)) }] : []),
                 { label: "앨범 내보내기", icon: <FolderOutput size={16} />, disabled: !album.items.length, onSelect: () => setExporting(album) },
                 { label: "앨범 삭제", icon: <Trash2 size={16} />, danger: true, onSelect: () => void removeAlbums([album.id]) },
               ]} />}
@@ -109,9 +122,11 @@ export function SavedAlbumsView({
       </div>
       {activeAlbum && (
         <AlbumFullscreenReader
+          introduction={<Introduce source={{kind:"album",album:activeAlbum}}/>}
           title={activeAlbum.title}
           items={activeAlbum.items}
-          contents={[...albumContents(activeAlbum), ...diaries.filter(d => d.album_id === Number(activeAlbum.id)).map(d => ({ id: `diary-${d.id}`, kind: "TEXT" as const, title: `${d.date} · ${d.title}`, body: `${d.mood} · ${d.weather}\n\n${d.body}`, displayDuration: 5, transitionType: "fade" as const, commentVisible: true }))]}
+          contents={albumReadingContents(activeAlbum, diaries)}
+          layoutSeed={activeAlbum.id}
           color={activeAlbum.coverColor}
           open={true}
           onOpen={onOpen}

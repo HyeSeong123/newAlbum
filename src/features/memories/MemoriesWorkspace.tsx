@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { BookHeart, CalendarDays, MapPin, X } from "lucide-react";
 import type { MediaItem } from "../../types/media";
+import { MemoryResults } from "./MemoryResults";
 import { Memories } from "./Memories";
 import { TimelineView } from "../timeline/TimelineView";
 import { TripDiscovery } from "./TripDiscovery";
@@ -31,7 +32,8 @@ export function MemoriesWorkspace({ items, allItems, today, query = "", onClearS
       {(Object.keys(sections) as Array<keyof typeof sections>).map(key => { const Icon = sectionIcons[key]; return <button key={key} aria-pressed={section === key} onClick={() => { setSection(key); }}><Icon size={17} aria-hidden="true" />{sections[key]}</button>; })}
     </div>
     {section !== "map" && query.trim() && <div className="memorySearchNotice"><span>‘{query}’에 담긴 추억</span><button type="button" onClick={onClearSearch}><X size={16} aria-hidden="true" />모든 추억 보기</button></div>}
-    {section === "rediscover" && <><div hidden={detail === 'trip'}><Memories items={items} today={today} query={query} onDetailChange={memoryDetail} onOpen={onOpen} onShowLibrary={onShowLibrary} /></div>
+    {section === "rediscover" && query.trim() && <MemoryResults query={query} today={today} items={allItems} onOpen={onOpen} />}
+    {section === "rediscover" && !query.trim() && <><div hidden={detail === 'trip'}><Memories items={items} today={today} query={query} onDetailChange={memoryDetail} onOpen={onOpen} onShowLibrary={onShowLibrary} /></div>
       <div hidden={detail === 'memory'}><TripDiscovery items={allItems} visibleItems={items} onDetailChange={tripDetail} onOpen={onOpen} onCreateAlbum={onCreateAlbum} /></div></>}
     {section === "timeline" && <TimelineView items={items} onOpen={onOpen} />}
     {section === "map" && <Suspense fallback={<p role="status">추억 지도를 불러오는 중</p>}>

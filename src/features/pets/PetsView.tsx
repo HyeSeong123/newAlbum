@@ -1,3 +1,4 @@
+import { useAssistant } from "../memories/Assistant";
 import { FunctionHelp } from '../../components/FunctionHelp';
 import { useBackAction } from '../../hooks/useBackAction';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
@@ -23,6 +24,7 @@ import { UnknownPets } from './UnknownPets';
 
 export function PetsView({ items, onOpen, analysis, query = "", reviewRequested = false, onReviewHandled, isActive = true }: { isActive?: boolean; items: MediaItem[]; analysis: PetAnalysis; query?: string; reviewRequested?: boolean; onReviewHandled?: () => void; onOpen: (item: MediaItem, collection?: MediaItem[]) => void }) {
   const [pets, setPets] = useState<Pet[]>([]);
+  const {enabled} = useAssistant();
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -88,7 +90,7 @@ export function PetsView({ items, onOpen, analysis, query = "", reviewRequested 
     window.addEventListener('gamjassak-pet-results',refresh);
     return () => { alive = false; window.removeEventListener('gamjassak-pet-results',refresh); };
   }, [desktop, items]);
-  const canRetrain = (pet ? linked.length > 0 : pets.some(entry => entry.media_ids.some(id => photos.some(photo => Number(photo.id) === id))));
+  const canRetrain = enabled && (pet ? linked.length > 0 : pets.some(entry => entry.media_ids.some(id => photos.some(photo => Number(photo.id) === id))));
   const toggle=(id:string)=>setChosen(current=>current.includes(Number(id))?current.filter(value=>value!==Number(id)):[...current,Number(id)]);
   const drag=useRowSelection(selecting && !busy,toggle,id=>chosen.includes(Number(id)));
   async function changePhotos(action:'move'|'unknown'|'exclude') {
@@ -136,7 +138,7 @@ export function PetsView({ items, onOpen, analysis, query = "", reviewRequested 
       <button data-entity-list-key="unknown-pets" disabled={busy || loading} onClick={openUnknown}>미확인 반려동물</button><button disabled={busy || loading || !matchingPets.length} onClick={()=>{setSelecting(true);setChosen([]);}}><Check size={18}/>선택</button>
     </>}<FunctionHelp title="반려동물 사진 찾기"><p>연결한 사진과 비교해 비슷한 사진을 찾습니다. 결과를 확인한 뒤 같은 반려동물의 사진만 연결하세요.</p></FunctionHelp></div>}
     {!pet && !unknown && !selecting && <label className="entitySort">정렬<select aria-label="반려동물 정렬" value={sort} onChange={event=>setSort(event.target.value)}><option value="name">이름순</option><option value="photos">사진 많은 순</option></select></label>}
-    {!reviewing && <PetAnalysisStatus analysis={analysis} onReview={openUnknown} />}
+    {enabled && !reviewing && <PetAnalysisStatus analysis={analysis} onReview={openUnknown} />}
 
     {loading && <p role="status"><LoaderCircle className="spinIcon" size={18} />반려동물 정보를 불러오는 중</p>}
     {error && <p role="alert">{error}</p>}
@@ -154,7 +156,7 @@ export function PetsView({ items, onOpen, analysis, query = "", reviewRequested 
       <button className="dangerControl" disabled={busy || !chosen.length} onClick={async()=>{if(!window.confirm(`반려동물 ${chosen.length}마리의 이름과 사진 연결을 삭제할까요? 인식 결과는 미확인 상태로 남고 원본 사진은 유지됩니다.`))return;setBusy(true);setError('');try{await removeEntityRegistrations('pet',chosen);setChosen([]);setPets(await loadPets());setSelecting(false);}catch(reason){setError(String(reason));}finally{setBusy(false);}}}>반려동물 등록 삭제</button>
     </EntitySelectionBar>}
     {pet && selecting && <EntitySelectionBar count={chosen.length} unit="사진" busy={busy} onAll={()=>setChosen(linked.map(item=>Number(item.id)))} onClear={()=>setChosen([])} onClose={()=>{setSelecting(false);setChosen([]);}}>
-      <button disabled={busy||!chosen.length||analysis.progress?.running} onClick={()=>analysis.start(linked.filter(item=>chosen.includes(Number(item.id))))}>선택한 사진 분석</button>
+      <button disabled={!enabled||busy||!chosen.length||analysis.progress?.running} onClick={()=>analysis.start(linked.filter(item=>chosen.includes(Number(item.id))))}>선택한 사진 분석</button>
       <button className="primaryControl" disabled={busy || !chosen.length} onClick={()=>setAssigning(true)}>다른 반려동물로 변경</button>
       <button disabled={busy || !chosen.length} onClick={()=>void changePhotos('unknown')}>미확인 상태로 변경</button>
       <button className="dangerControl" disabled={busy || !chosen.length} onClick={()=>void changePhotos('exclude')}>이 반려동물에서 제외</button>

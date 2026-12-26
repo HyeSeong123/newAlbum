@@ -3,10 +3,21 @@
 const disposers = new Map<string, () => void>();
 let tail: Promise<unknown> = Promise.resolve();
 let owner: string | undefined;
+let enabled = true;
+export function setAnalysisEnabled(value: boolean) {
+  enabled = value;
+  if (!enabled) {
+    // Never tear down an active worker before its cancellation path settles.
+    void tail.then(() => {
+      if (!enabled && owner) { disposers.get(owner)?.(); owner = undefined; }
+    });
+  }
+}
 export function registerAIWorker(domain: string, dispose: () => void) { disposers.set(domain, dispose); }
 export function runAI<T>(domain: string, task: () => Promise<T>, signal?: AbortSignal): Promise<T> {
   const result = tail.then(async () => {
     signal?.throwIfAborted();
+    if (!enabled) throw new Error("설정에서 AI 기능을 켠 뒤 이용해 주세요.");
     if (owner !== domain) { if (owner) disposers.get(owner)?.(); owner = domain; }
     return task();
   });

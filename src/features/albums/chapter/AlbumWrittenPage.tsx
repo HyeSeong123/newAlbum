@@ -3,7 +3,8 @@ import type { AlbumContent } from "../../../types/media";
 import "./written-page.css";
 
 export function AlbumWrittenPage({ page, onEdit }: { page: AlbumContent; onEdit?: () => void }) {
-  return <article className={`albumWrittenPage kind-${page.kind.toLowerCase()}`} aria-label={`${page.kind === "CHAPTER" ? "챕터" : "편지"}: ${page.title}`}>
+  const label = page.kind === "CHAPTER" ? "챕터" : page.id.startsWith("diary-") ? "일기" : "편지";
+  return <article className={`albumWrittenPage kind-${page.kind.toLowerCase()}`} aria-label={`${label}: ${page.title}`}>
     {page.kind === "CHAPTER" && <span className="writtenPageEyebrow">CHAPTER</span>}
     <span className="writtenPageOrnament" aria-hidden="true">✦</span>
     <h3>{page.title}</h3>

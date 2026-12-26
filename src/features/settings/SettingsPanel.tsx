@@ -8,9 +8,11 @@ import type { MediaItem } from '../../types/media';
 // Evaluation exports and benchmarks belong to developer builds, not photo management.
 const RecognitionEvaluation=import.meta.env.DEV ? lazy(()=>import('./RecognitionEvaluation').then(m=>({default:m.RecognitionEvaluation}))) : null;
 import { LoaderCircle, Trash2 } from "lucide-react";
+import { AssistantSettings, useAssistant } from "../memories/Assistant";
 import './settings.css';
 
 export function SettingsPanel({ itemCount, clearing, onClear, photos=[] }: { photos?:MediaItem[]; itemCount: number; clearing: boolean; onClear: () => void }) {
+  const {enabled} = useAssistant();
   const [evaluation,setEvaluation]=useState(false);
   const [version, setVersion] = useState(appPackage.version);
 
@@ -35,7 +37,8 @@ export function SettingsPanel({ itemCount, clearing, onClear, photos=[] }: { pho
         </div>
       </section>
       {isAndroidRuntime() && hasBackupBridge() && <BackupPanel />}
-      {RecognitionEvaluation && <section className="settingsSummary"><h2>개발용 인식 검증</h2><p>별도 평가 자료로 성능을 확인합니다.</p><button aria-expanded={evaluation} onClick={()=>setEvaluation(!evaluation)}>{evaluation?'인식 검증 닫기':'인식 검증 열기 · 고급'}</button>{evaluation&&<Suspense fallback={<p>불러오는 중</p>}><RecognitionEvaluation photos={photos}/></Suspense>}</section>}
+      <AssistantSettings />
+      {enabled && RecognitionEvaluation && <section className="settingsSummary"><h2>개발용 인식 검증</h2><p>별도 평가 자료로 성능을 확인합니다.</p><button aria-expanded={evaluation} onClick={()=>setEvaluation(!evaluation)}>{evaluation?'인식 검증 닫기':'인식 검증 열기 · 고급'}</button>{evaluation&&<Suspense fallback={<p>불러오는 중</p>}><RecognitionEvaluation photos={photos}/></Suspense>}</section>}
       <section className="dangerPanel" aria-label="등록 목록 관리">
         <div>
           <h2>등록 목록 비우기</h2>

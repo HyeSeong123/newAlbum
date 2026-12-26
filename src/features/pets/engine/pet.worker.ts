@@ -1,4 +1,5 @@
 /// <reference lib="webworker" />
+import { visualHints } from "../../memories/visualHints";
 import * as tf from '@tensorflow/tfjs';
 import * as coco from '@tensorflow-models/coco-ssd';
 import { cropDescriptors, normalize, validPetVector } from './features';
@@ -8,14 +9,14 @@ import { detectCatFrontFace } from './catFace';
 import catFaceCascade from './cat-face-cascade.json';
 import { foregroundDescriptors } from './foreground';
 const scope = self as unknown as DedicatedWorkerGlobalScope;
-let models: Promise<{ detector: coco.ObjectDetection; embedding: tf.LayersModel }> | undefined;
+let models: Promise<{ detector: coco.ObjectDetection; embedding: tf.LayersModel; classifier: tf.LayersModel }> | undefined;
 function loadModels(base: string) {
   return models ??= (async () => {
     const detector = await coco.load({ modelUrl: `${base}detector/model.json` });
     try {
       const original = await tf.loadLayersModel(`${base}embedding/model.json`);
       const embedding = tf.model({ inputs: original.inputs, outputs: original.getLayer('global_average_pooling2d_1').output });
-      return { detector, embedding };
+      return { detector, embedding, classifier:original };
     } catch (error) { detector.dispose(); throw error; }
   })().catch(error => { models = undefined; throw error; });
 }
@@ -30,7 +31,7 @@ async function appearance(canvas: OffscreenCanvas, embedding: tf.LayersModel): P
   try { return normalize(Array.from(await output.data())); } finally { output.dispose(); }
 }
 class PetInputError extends Error {}
-interface PetRequest { id: number; width: number; height: number; pixels: ArrayBuffer; modelBase: string; viewHint: PetView; regions?: PetFeatures[]; backend?: PetBackendPreference }
+interface PetRequest { describe?:boolean; id: number; width: number; height: number; pixels: ArrayBuffer; modelBase: string; viewHint: PetView; regions?: PetFeatures[]; backend?: PetBackendPreference }
 async function infer(request: PetRequest) {
   const { width,height, pixels:pixelBuffer,modelBase,viewHint,regions } = request;
   const started=performance.now();
@@ -39,7 +40,7 @@ async function infer(request: PetRequest) {
   const rgba=new Uint8ClampedArray(pixelBuffer);
   if(width<1 || height<1 || width>640 || height>640 || rgba.length!==width*height*4)throw new PetInputError('올바르지 않은 분석 사진입니다.');
   if (regions && regions.length > 20) throw new PetInputError('분석 영역이 너무 많습니다.');
-  const { detector, embedding } = await loadModels(modelBase);
+  const { detector, embedding, classifier } = await loadModels(modelBase);
   timings.initializationMs = performance.now()-started;
   const canvas = new OffscreenCanvas(width,height);
   canvas.getContext('2d')!.putImageData(new ImageData(rgba,width,height),0,0);
@@ -49,6 +50,16 @@ async function infer(request: PetRequest) {
     const input = pixels(canvas);
     try { objects = await detector.detect(input, 100, 0.50); } finally { input.dispose(); }
     timings.detectionMs += performance.now()-detectedAt;
+  }
+  if (request.describe) {
+    // Use the original softmax head. No pet descriptors or matches are created.
+    const crop = new OffscreenCanvas(224,224);
+    crop.getContext('2d')!.drawImage(canvas,0,0,224,224);
+    const scores = tf.tidy(()=>classifier.predict(pixels(crop).toFloat().div(127.5).sub(1).expandDims(0)) as tf.Tensor);
+    try {
+      const hints = visualHints(rgba,objects,await scores.data());
+      return {features:[],hints,diagnostics:{...petRuntimeInfo(),...timings}};
+    } finally { scores.dispose(); }
   }
   const features: PetFeatures[] = [];
   const animals = regions ? regions.map(region => ({ class: region.kind, score: region.detectionScore, bbox: [region.box[0]*width,region.box[1]*height,region.box[2]*width,region.box[3]*height] as [number,number,number,number], region })) : objects.filter(object => object.class === 'dog' || object.class === 'cat').slice(0,20).sort((a,b) => a.bbox[0] - b.bbox[0] || a.bbox[1] - b.bbox[1]).map(object => ({...object,region:undefined}));

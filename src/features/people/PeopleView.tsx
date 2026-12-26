@@ -1,3 +1,4 @@
+import { useAssistant } from "../memories/Assistant";
 import { FunctionHelp } from '../../components/FunctionHelp';
 import { useBackAction } from '../../hooks/useBackAction';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -25,6 +26,7 @@ import { assignPersonFaces, editEntityPhotos, removePersonRegistration, setPerso
 export type PersonAnalysisProgress = { running: boolean; done: number; total: number; message: string; error: string; cancel: () => void };
 
 export function PeopleView({ items, onOpen, onCreateAlbum, query = "", isActive = true, onPersonAnalysisChange }: { onPersonAnalysisChange?: (value: PersonAnalysisProgress) => void; isActive?: boolean; items: MediaItem[]; query?: string; onOpen: (item: MediaItem, collection?: MediaItem[]) => void; onCreateAlbum: (items: MediaItem[]) => void }) {
+  const {enabled} = useAssistant();
   const [index, setIndex] = useState<FaceIndex>(emptyFaceIndex);
   const [loading, setLoading] = useState(true);
   const [reviewing, setReviewing] = useState(false);
@@ -217,6 +219,7 @@ export function PeopleView({ items, onOpen, onCreateAlbum, query = "", isActive 
   }, [desktop, items]);
 
   async function start(retryEmpty = false) {
+    if (!enabled) return;
     if (locked.current || !desktop) return;
     locked.current = true; stop.current = false; controller.current = new AbortController();
     setRunning(true); setError(''); setAnalysisError(''); setStatus('얼굴 분석 준비 중');
@@ -300,7 +303,7 @@ export function PeopleView({ items, onOpen, onCreateAlbum, query = "", isActive 
         <ActionMenu label="얼굴 관리" triggerText="더보기" icon={<MoreVertical size={20} />} disabled={blocked} actions={[
           { label: '찾은 얼굴 모두 보기', icon: <Users size={16} />, onSelect: () => openFaceView('all') },
           { label: '얼굴 선택하기', icon: <Check size={16} />, disabled: !index.faces.length, onSelect: () => { if (!showUnknownFaces && !allFaces) openFaceView('all'); setSelecting(true); } },
-          { label: '못 찾은 사진 다시 찾기', icon: <RefreshCw size={16} />, disabled: !desktop || !scannedWithoutFaces.length, onSelect: () => void start(true) },
+          { label: '못 찾은 사진 다시 찾기', icon: <RefreshCw size={16} />, disabled: !enabled || !desktop || !scannedWithoutFaces.length, onSelect: () => void start(true) },
           { label: '인물 자동 분류 초기화', icon: <Trash2 size={16} />, danger: true, disabled: !desktop || !index.scanned.length, onSelect: () => {
             if (window.confirm('얼굴 분석 정보와 자동 분류를 지울까요? 직접 연결한 사진과 원본은 유지됩니다.')) void edit(async () => { await clearFaceIndex(); openFaceView('people'); setLastExcluded([]); });
           } },
@@ -311,10 +314,10 @@ export function PeopleView({ items, onOpen, onCreateAlbum, query = "", isActive 
     {!desktop && <p role="status">얼굴 찾기는 곰고미 앱에서 사용할 수 있습니다.</p>}
     {desktop && !selectionMode && !choosingCover && <div className="entityQuickActions entityToolbar" role="group" aria-label={person ? '인물 사진 관리' : '인물 찾기와 확인'}>
       {person ? <><button disabled={blocked} onClick={openManualPhotos}><ImagePlus size={18} />사진 연결</button><button disabled={blocked} onClick={() => { setName(person.name); setNameMode('new'); setEditingName(true); }}><Pencil size={18} />{person.name.trim() ? '이름 변경' : '이름 지정'}</button></> : <>
-      <div className="entityActionGroup" role="group" aria-label="사진에서 인물 찾기">
+      {enabled && <div className="entityActionGroup" role="group" aria-label="사진에서 인물 찾기">
       {!showFaceThumbnails && <button className="primaryControl" disabled={blocked || (!remaining.length && !scannedWithoutFaces.length)} onClick={() => void start(retryOnly)}><Play size={18} />{findLabel}</button>}
       <button disabled={blocked || !unidentifiedFaces.length || !index.people.some(entry => entry.name.trim())} onClick={() => setReviewing(true)}><RefreshCw size={18} />미확인 인물 다시 확인</button>
-      </div>
+      </div>}
       {!showFaceThumbnails && <div className="entityActionGroup" role="group" aria-label="인물 목록 관리"><button data-entity-list-key="unknown-people" disabled={saving || loading} onClick={() => openFaceView('unknown')}>미확인 인물 · {unidentifiedFaces.length}</button><button disabled={blocked || !matchingPeople.length} onClick={()=>{setPeopleSelecting(true);setSelectedPeople([]);}}>선택</button></div>}
       </>}
     </div>}
@@ -322,7 +325,7 @@ export function PeopleView({ items, onOpen, onCreateAlbum, query = "", isActive 
     {loading && <p role="status"><LoaderCircle size={18} className="spinIcon" />인물 불러오는 중</p>}
     {(running || status) && <div className="faceProgress" role="status"><span>{status}</span>{running && <><span>{progress.done} / {progress.total}장</span><div className="peopleActions"><button onClick={() => { stop.current = true; controller.current?.abort(); void controlPersonJobs(false).catch(() => undefined); setStatus('분석을 중단하는 중'); }}><Pause size={18} />중단</button></div><progress value={progress.done} max={progress.total || 1} /></>}</div>}
     {error && !editingName && <p role="alert" className="faceError">{error}</p>}
-    {import.meta.env.DEV && validating && <><PersonEvaluationPanel photos={photos} index={index} disabled={running||saving||loading||benchmarkBusy||auditBusy} onBusy={setEvaluationBusy}/><PersonDeviceBenchmarkPanel photos={photos} disabled={running||saving||loading||evaluationBusy||auditBusy} onBusy={setBenchmarkBusy}/><PersonSourceAuditPanel photos={photos} disabled={running||saving||loading||evaluationBusy||benchmarkBusy} onBusy={setAuditBusy}/></>}
+    {enabled && import.meta.env.DEV && validating && <><PersonEvaluationPanel photos={photos} index={index} disabled={running||saving||loading||benchmarkBusy||auditBusy} onBusy={setEvaluationBusy}/><PersonDeviceBenchmarkPanel photos={photos} disabled={running||saving||loading||evaluationBusy||auditBusy} onBusy={setBenchmarkBusy}/><PersonSourceAuditPanel photos={photos} disabled={running||saving||loading||evaluationBusy||benchmarkBusy} onBusy={setAuditBusy}/></>}
     {lastExcluded.length > 0 && <div className="peopleActions"><span>{lastExcluded.length}개 얼굴 제외됨</span><button disabled={blocked} onClick={() => void edit(async () => { await setFacesExcluded(lastExcluded, false); setLastExcluded([]); })}>제외 되돌리기</button></div>}
     {!person && !showFaceThumbnails ? <>
       <div className="peopleSummary">등록된 인물 {index.people.filter(entry => entry.name.trim()).length}명 · 확인한 사진 {photos.length - remaining.length} / {photos.length}장</div>

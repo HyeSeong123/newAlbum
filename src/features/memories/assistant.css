@@ -1,0 +1,63 @@
+/* Album introduction entry: keep the reading canvas and page controls unchanged. */
+.diaryReadContent .albumIntroduceAction, .albumJournalTools .albumIntroduceAction { min-height: 44px; max-width: min(61vw, 220px); padding: 0 12px; display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--primary); border-radius: 6px; background: var(--primary); color: #fff; font-weight: 650; }
+.albumJournalTools .albumIntroduceAction:hover:not(:disabled) { background: var(--primary); color: #fff; filter: brightness(.94); }
+.albumIntroduceAction svg { flex-shrink: 0; }
+.albumJournalTools .albumIntroduceAction > span { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+@media (max-width: 760px) and (max-height: 520px) {
+  .albumJournalTools .albumIntroduceAction { max-width: 31vw; padding: 0 7px; }
+}
+.albumIntroBackdrop { position: fixed; inset: 0; z-index: 3300; display: grid; place-items: center; padding: 16px; background: #10120f9c; }
+.albumIntroDialog { width: min(100%, 440px); max-height: calc(100dvh - 32px); display: flex; flex-direction: column; gap: 12px; padding: 20px; overflow: hidden; border-radius: 8px; background: var(--surface); color: var(--text); }
+.albumIntroHeader { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.albumIntroDialog h2 { margin: 0; font-size: 19px; line-height: 1.45; word-break: keep-all; overflow-wrap: anywhere; }
+.albumIntroDialog p { margin: 0; line-height: 1.55; }
+.albumIntroPreview { min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); }
+.albumIntroPreview p { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; }
+.albumIntroPreview p + p { margin-top: 4px; }
+.albumIntroDialog .albumIntroClose { min-width: 44px; min-height: 44px; flex-shrink: 0; padding: 0 12px; border-radius: 6px; background: var(--primary); color: #fff; }
+.albumIntroDialog { overflow:auto; overscroll-behavior:contain; }
+.albumIntroDialog .albumIntroPreview { flex: 1 1 auto; min-height:min(24dvh,120px); }
+.albumIntroDialog .memoryChoices { flex:none; }
+.albumIntroDialog .memoryChoices label, .assistantToggle { display:flex; gap:8px; align-items:center; min-height:44px; }
+.albumIntroDialog input[type=checkbox], .assistantToggle input { width:19px; height:19px; accent-color:var(--primary); }
+.memorySettings, .memoryResults, .photoSuggestions, .writingIdeas {
+  color:var(--text); font-size:14px; overflow-wrap:anywhere; line-height:1.55;
+}
+.memorySettings { background:var(--surface); border:1px solid var(--border); padding:16px; border-radius:8px; }
+.memorySettings p, .writingIdeas p, .photoSuggestions p { color:var(--muted); margin:4px 0 10px; }
+.memorySettings summary, .writingIdeas summary, .photoSuggestions summary { cursor:pointer; padding:12px 0; font-weight:650; }
+.memorySettings article { padding-block:12px; border-top:1px solid var(--border); }
+.memorySettings button, .photoSuggestions button, .writingIdeas button, .memoryAction, .albumIntroPreview button {
+  border:1px solid var(--border); border-radius:6px; min-height:44px; padding:8px 12px; background:var(--surface); color:var(--text); margin:3px 4px 3px 0; white-space:normal;
+}
+.memoryAction, .photoSuggestions .memoryAction { background:var(--primary); color:white; width:100%; font-weight:650; }
+.memoryFields { display:grid; gap:6px; margin:5px 0; }
+.memoryFields :is(input, select, textarea) { display:block; min-width:0; width:100%; min-height:42px; padding:8px; color:var(--text); background:var(--surface); border-radius:6px; border:1px solid var(--border); font:inherit; }
+.memoryReply { text-align:center; overflow-wrap:anywhere; }
+.memoryReply > div { width:112px; height:112px; margin:4px auto 16px; display:grid; place-items:center; }
+.memoryReply > div > * { width:100%; height:100%; object-fit:contain; }
+.memoryReply p { font-weight:600; }
+.albumIntroDialog small { display:block; word-break:break-word; color:var(--muted); }
+.diaryReadContent .albumIntroduceAction { max-width:100%; }
+@media (max-width:440px) {
+  .albumIntroDialog { padding:14px; gap:8px; font-size:14px; }
+  .albumIntroDialog h2 { font-size:17px; }
+  .albumJournalTools .albumIntroduceAction { padding:0 7px; gap:4px; font-size:13px; }
+}
+.memoryResults > button { display:grid; grid-template-columns:54px 1fr; gap:12px; align-items:center; text-align:left; width:100%; min-height:64px; padding:9px; border-bottom:1px solid var(--border); background:var(--surface); color:var(--text); }
+.memoryResults > button:hover { background:var(--bg); }
+.memoryResults > button > svg { margin:auto; }
+.memoryResults .mediaVisual { height:54px; width:54px; border-radius:5px; }
+.memoryResults span { display:grid; min-width:0; }
+.memoryResults :is(strong,small) { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.memoryResults small { color:var(--muted); font-size:13px; }
+.photoSuggestions, .writingIdeas { width:100%; min-width:0; padding:0 10px; border-radius:6px; border:1px solid var(--border); background:var(--surface); }
+.photoSuggestions p, .photoCandidate { white-space:pre-wrap; }
+.photoCandidate { margin:8px 0; background:var(--bg); padding:10px; max-height:40dvh; overflow:auto; }
+.relatedPhotos { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(112px,100%),1fr)); gap:4px; }
+.relatedPhotos button { min-width:0; padding:5px; font-size:13px; }
+.relatedPhotos button[aria-pressed=true] { box-shadow:inset 0 0 0 3px var(--primary); }
+.relatedPhotos button[aria-pressed=true]::before { content:"✓ 담기 선택"; font-weight:700; }
+.relatedPhotos .mediaVisual { width:100%; height:92px; }
+.relatedPhotos small, .relatedPhotos span { display:block; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.albumWritingFields .writingIdeas { grid-column:1/-1; }

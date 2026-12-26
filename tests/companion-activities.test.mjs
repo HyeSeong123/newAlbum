@@ -1,19 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
-import ts from "typescript";
+import { modelUrl } from "../scripts/ts-module-loader.mjs";
 
-const compilerOptions = { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext };
-const asUrl = source => "data:text/javascript;base64," + Buffer.from(ts.transpileModule(source, { compilerOptions }).outputText).toString("base64");
-const affinityUrl = asUrl(readFileSync(new URL("../src/features/characters/gomiAffinity.ts", import.meta.url), "utf8"));
-const activitySource = readFileSync(new URL("../src/features/characters/companionActivities.ts", import.meta.url), "utf8")
-  .replace('from "./gomiAffinity"', "from " + JSON.stringify(affinityUrl));
-const activityUrl = asUrl(activitySource);
 const { COMPANION_ACTIONS, companionActionLabel, companionDisturbsSleep, emptyCompanionMemory, performCompanionActivity, readCompanionMemory,
-  saveCompanionMemory, buildCompanionPrompt } = await import(activityUrl);
-const llmSource = readFileSync(new URL("../src/features/characters/companionLlm.ts", import.meta.url), "utf8")
-  .replace('from "./companionActivities"', "from " + JSON.stringify(activityUrl));
-const { generateCompanionLine, cleanCompanionGeneratedText } = await import(asUrl(llmSource));
+  saveCompanionMemory, buildCompanionPrompt } = await import(await modelUrl("features/characters/companionActivities.ts"));
+const { generateCompanionLine, cleanCompanionGeneratedText } = await import(await modelUrl("features/characters/companionLlm.ts"));
 const definitions = JSON.parse(readFileSync(new URL("../src/features/characters/data/characterDefinitions.json", import.meta.url), "utf8"));
 const owned = definition => ({
   id: definition.id, customName: null, affection: 10, growthStage: 6, regionPhotoCount: 0,

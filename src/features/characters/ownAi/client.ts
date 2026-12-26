@@ -85,6 +85,12 @@ export function stopOwnAi() {
   for (const job of pending.values()) {job.dispose();job.reject(new Error("AI_CANCELLED"));}
   pending.clear();
 }
+export function releaseOwnAi() {
+  stopOwnAi();
+  failWorker?.(new Error("AI_CANCELLED"));
+  metrics.stage="idle";
+  metrics.lastError="";
+}
 export function ownAiStatus() {
   return {phase:metrics.stage==="error"?"error":"ready",supported:typeof Worker!=="undefined",installed:metrics.stage!=="error",downloaded:0,
     total:metrics.bytes,message:"곰고미 전용 AI가 앱에 포함되어 있어요. 인터넷 없이 새 한마디를 만들어요.",model:"own-character-v3",bundled:true,upgradeAvailable:false,

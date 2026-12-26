@@ -342,6 +342,7 @@ test('search date labels and action buttons remain readable at narrow and wide w
     await page.goto('/');
     await page.locator('.navList').getByRole('button', { name: '사진 기록', exact: true }).click();
     const panel = page.locator('.librarySearchPanel');
+    if (isMobile) await panel.getByRole('button', { name: '필터', exact: true }).click();
     for (const large of [false, true]) {
       const toggle = page.locator('.layoutToggle');
       if ((await toggle.getAttribute('aria-pressed') === 'true') !== large) await toggle.click();

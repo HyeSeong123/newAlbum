@@ -406,7 +406,6 @@ h3 { font-size: 15px; }
 .photoWorkspace > .viewTabs { margin-bottom: 22px; }
 .workspace:has(.photoWorkspace.mode-grid) .topbar { display: grid; grid-template-columns: 166px minmax(0, 1fr) 320px; column-gap: 32px; }
 .workspace:has(.photoWorkspace.mode-grid) .topbar > div:first-child { grid-column: 2; grid-row: 1; }
-.workspace:has(.photoWorkspace.mode-grid) .topbar .collectionCount { display: none; }
 .workspace:has(.photoWorkspace.mode-grid) .topbar .toolbar { display: contents; }
 .workspace:has(.photoWorkspace.mode-grid) .topbar .searchBox { grid-column: 2; grid-row: 1; justify-self: end; width: min(278px, 45%); }
 .workspace:has(.photoWorkspace.mode-grid) .topbar .importActions { grid-column: 3; grid-row: 1; justify-self: start; margin-left: 0; }

@@ -1,7 +1,7 @@
 import { useBackAction } from '../../hooks/useBackAction';
 import { EntitySelectionBar } from '../entities/EntitySelectionBar';
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { ArrowUpDown, CheckSquare, ChevronLeft, ChevronRight, ImagePlus, MapPin, Music, Play, Plus, Search, SlidersHorizontal, Trash2, X } from "lucide-react";
+import { ArrowUpDown, BookPlus, CheckSquare, ChevronLeft, ChevronRight, ImagePlus, MapPin, Music, Play, Plus, Search, SlidersHorizontal, Trash2, X } from "lucide-react";
 import type { MediaItem } from "../../types/media";
 import { EmptyState, MediaVisual } from "../../components/MediaVisual";
 import { useRowSelection } from "../../hooks/useRowSelection";
@@ -18,6 +18,8 @@ const GALLERY_PAGE_SIZE = 48;
 
 export function Library({
   viewTabs,
+  preferRecent,
+  onStartAlbum,
   items,
   selected,
   onOpen,
@@ -40,6 +42,8 @@ export function Library({
   onQueryChange,
 }: {
   viewTabs: ReactNode;
+  preferRecent: boolean;
+  onStartAlbum: () => void;
   items: MediaItem[];
   selected: MediaItem | null;
   onOpen: (item: MediaItem, collection?: MediaItem[]) => void;
@@ -63,7 +67,7 @@ export function Library({
 }) {
   useBackAction(selectionMode, () => { setBulkRegionOpen(false); onToggleSelectionMode(); });
   const [page, setPage] = useState(1);
-  const [sort, setSort] = useState<LibrarySort>("date-desc");
+  const [sort, setSort] = useState<LibrarySort>(preferRecent ? "registered-desc" : "date-desc");
   const mobile = useMobileLayout();
   useEffect(() => { if (mobile && sort === 'views') setSort('date-desc'); }, [mobile, sort]);
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -108,6 +112,15 @@ export function Library({
     if (query) onQueryChange("");
   }
 
+  const dateFilter = <TakenDateFilter startDate={startDate} endDate={endDate} onChange={(start, end) => {
+    setStartDate(start); setEndDate(end); onDateSearch();
+  }} />;
+  const filterCount = mobile ? activeFilterCount : advancedFilterCount;
+  const searchActions = <div className="librarySearchActions">
+    <button className={filtersOpen || filterCount ? "iconText filterActive" : "iconText"} aria-expanded={filtersOpen} aria-controls="libraryFilters" onClick={() => setFiltersOpen(!filtersOpen)}><SlidersHorizontal size={17} />필터{filterCount ? ` ${filterCount}` : ""}</button>
+    <button className="iconText" aria-label="초기화" title="검색 조건 전체 초기화" disabled={!activeFilterCount && !query && sort === "date-desc"} onClick={clearFilters}><X size={16} /><span className="libraryResetLabel">초기화</span></button>
+  </div>;
+
   return (
     <div className="libraryView">
       <div className="panelHeader collectionTools">
@@ -115,30 +128,29 @@ export function Library({
       </div>
       <section id="photo-panel-grid" role="tabpanel" aria-labelledby="photo-tab-grid">
       {!selectionMode && <section className="librarySearchPanel" aria-label="사진 검색 조건">
-        <div className="librarySearchHead">
-          <div><h2>검색 조건</h2><span>{activeFilterCount + Number(Boolean(query.trim())) ? `${activeFilterCount + Number(Boolean(query.trim()))}개 조건 적용 중` : "원하는 기록을 찾아보세요"}</span></div>
-          <div className="librarySearchActions">
-            <button className={filtersOpen || advancedFilterCount ? "iconText filterActive" : "iconText"} aria-expanded={filtersOpen} aria-controls="libraryFilters" onClick={() => setFiltersOpen(!filtersOpen)}><SlidersHorizontal size={17} />필터{advancedFilterCount ? ` ${advancedFilterCount}` : ""}</button>
-            <button className="iconText" title="검색 조건 전체 초기화" disabled={!activeFilterCount && !query && sort === "date-desc"} onClick={clearFilters}><X size={16} />초기화</button>
-          </div>
-        </div>
+        {!mobile && <div className="librarySearchHead">
+          <div><h2>검색 조건</h2>{Boolean(activeFilterCount || query.trim()) && <span>{activeFilterCount + Number(Boolean(query.trim()))}개 조건 적용 중</span>}</div>
+          {searchActions}
+        </div>}
         <div className="librarySearchBasics">
           <label className="searchBox libraryKeywordSearch"><Search size={18} /><input aria-label="사진과 추억 검색" value={query} onChange={event => onQueryChange(event.target.value)} placeholder="제목·파일명·설명 검색" />{query && <button className="searchClear" aria-label="검색 지우기" onClick={() => onQueryChange("")}><X size={15} /></button>}</label>
-          <TakenDateFilter startDate={startDate} endDate={endDate} onChange={(start, end) => {
-        setStartDate(start); setEndDate(end); onDateSearch();
-          }} />
+          {!mobile && dateFilter}
           <label className="sortControl"><ArrowUpDown size={17} /><select aria-label="정렬 기준" value={sort} onChange={(event) => setSort(event.target.value as LibrarySort)}>
             <option value="date-desc">촬영일 최신순</option><option value="date-asc">촬영일 오래된순</option><option value="registered-desc">등록일 최신순</option><option value="registered-asc">등록일 오래된순</option><option value="rating">별점 높은순</option>{!mobile && <option value="views">조회수 많은순</option>}<option value="name">이름순</option>
           </select></label>
+          {mobile && searchActions}
         </div>
-      {filtersOpen && <section id="libraryFilters" className="filterPanel" aria-label="사진 필터">
-        <label>종류<select aria-label="미디어 종류" value={mediaType} onChange={(event) => setMediaType(event.target.value as LibraryMediaType)}><option value="all">전체</option><option value="image">사진</option><option value="video">영상</option><option value="audio">음원</option></select></label>
-        <label>최소 별점<select aria-label="최소 별점" value={minimumRating} onChange={(event) => setMinimumRating(Number(event.target.value))}><option value="0">전체</option>{[1, 2, 3, 4, 5].map((score) => <option key={score} value={score}>{score}점 이상</option>)}</select></label>
-        <label className="filterCheck"><input type="checkbox" checked={favoritesOnly} onChange={(event) => setFavoritesOnly(event.target.checked)} />즐겨찾기만</label>
-        {!mobile && <label className="filterCheck"><input type="checkbox" checked={commentsOnly} onChange={(event) => setCommentsOnly(event.target.checked)} />댓글 있는 사진만</label>}
+      {filtersOpen && <div id="libraryFilters">
+        {mobile && dateFilter}
+        <section className="filterPanel" aria-label="사진 필터">
+          <label>종류<select aria-label="미디어 종류" value={mediaType} onChange={(event) => setMediaType(event.target.value as LibraryMediaType)}><option value="all">전체</option><option value="image">사진</option><option value="video">영상</option><option value="audio">음원</option></select></label>
+          <label>최소 별점<select aria-label="최소 별점" value={minimumRating} onChange={(event) => setMinimumRating(Number(event.target.value))}><option value="0">전체</option>{[1, 2, 3, 4, 5].map((score) => <option key={score} value={score}>{score}점 이상</option>)}</select></label>
+          <label className="filterCheck"><input type="checkbox" checked={favoritesOnly} onChange={(event) => setFavoritesOnly(event.target.checked)} />즐겨찾기만</label>
+          {!mobile && <label className="filterCheck"><input type="checkbox" checked={commentsOnly} onChange={(event) => setCommentsOnly(event.target.checked)} />댓글 있는 사진만</label>}
+        </section>
+      </div>}
       </section>}
-      </section>}
-      <div className="libraryResultsBar"><strong aria-live="polite">검색 결과 {visibleCollection.length}개</strong><button className={selectionMode ? "selectionToggle activeAction" : "selectionToggle"} aria-pressed={selectionMode} onClick={() => { setBulkRegionOpen(false); onToggleSelectionMode(); }}><CheckSquare size={17} />{selectionMode ? "선택 취소" : "선택"}</button></div>
+      <div className="libraryResultsBar"><strong aria-live="polite">검색 결과 {visibleCollection.length}개</strong>{!selectionMode && visibleCollection.length > 0 && <button className="startAlbumAction" onClick={onStartAlbum}><BookPlus size={17} />앨범 만들기</button>}<button className={selectionMode ? "selectionToggle activeAction" : "selectionToggle"} aria-pressed={selectionMode} onClick={() => { setBulkRegionOpen(false); onToggleSelectionMode(); }}><CheckSquare size={17} />{selectionMode ? "선택 취소" : "선택"}</button></div>
       {selectionMode && (
         <EntitySelectionBar className="selectionDock" count={selectedCount} unit="항목" allLabel={`현재 결과 전체 선택 (${visibleCollection.length}개)`} onAll={() => onSelectAll(visibleCollection.map(item => item.id))} onClear={onClearSelection} onClose={onToggleSelectionMode}>
             <button className="iconText" onClick={onCreateAlbum} disabled={!selectedCount}><Plus size={17} />앨범 만들기</button>

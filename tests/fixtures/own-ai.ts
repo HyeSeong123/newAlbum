@@ -9,7 +9,7 @@ type Options = {
 // The real Home, relationship persistence, queue and client stay in use.
 // Only inference is replaced for tests requiring controlled timing/failure.
 export async function installOwnAi(page:Page,options:Options={}) {
-  if(options.worker)await page.route('**/src/features/characters/ownAi/worker.ts*',route=>route.fulfill({contentType:'application/javascript',body:`
+  if(options.worker)await page.route(/\/(?:src\/features\/characters\/ownAi\/worker\.ts|assets\/worker-[\w-]+\.js)(?:\?.*)?$/,route=>route.fulfill({contentType:'application/javascript',body:`
     let settings=${JSON.stringify(options.worker)},calls=0;const pending=new Map();
     const reply=job=>{pending.delete(job.id);self.postMessage(settings.error?
       {id:job.id,type:'error',error:settings.error}:{id:job.id,type:'reply',line:job.input.characterId+' '+job.input.action+' 새 반응 '+job.call,generationMs:5});};
@@ -27,7 +27,7 @@ export async function installOwnAi(page:Page,options:Options={}) {
     window.Worker=class extends OriginalWorker {
       constructor(url:string|URL,options?:WorkerOptions){
         super(url,options);
-        if(String(url).includes('/characters/ownAi/worker.ts')){probe.worker=this;this.addEventListener('message',event=>probe.responses.push(event.data));}
+        if(/\/(?:src\/features\/characters\/ownAi\/worker\.ts|assets\/worker-[\w-]+\.js)(?:\?.*)?$/.test(String(url))){probe.worker=this;this.addEventListener('message',event=>probe.responses.push(event.data));}
       }
       postMessage(message:any,options?:any){if(message?.input)probe.requests.push(message.input);super.postMessage(message,options);}
     };
